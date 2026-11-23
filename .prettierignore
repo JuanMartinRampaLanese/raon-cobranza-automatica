@@ -1,0 +1,5 @@
+.next
+coverage
+node_modules
+n8n/codigo-nodo.js
+package-lock.json

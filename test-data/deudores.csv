@@ -1,0 +1,27 @@
+id,cliente,email,telefono,concepto,monto,moneda,vencimiento,estado,consentimiento_whatsapp,ultimo_aviso
+caso-01,Ana Ejemplo,ana@example.com,,Honorarios noviembre,8500,UYU,23/11/2026,pendiente,,
+caso-02,Bruno Ejemplo,bruno@example.com,,Cuota noviembre,4200,UYU,25/11/2026,pendiente,,
+caso-03,Carla Ejemplo,carla@example.com,,Servicio mensual,7200,UYU,19/11/2026,pendiente,,
+caso-04,Diego Ejemplo,diego@example.com,,Honorarios noviembre,5600,UYU,20/11/2026,pendiente,,previo
+caso-05,Elena Ejemplo,elena@example.com,,Gastos comunes,10300,UYU,13/11/2026,pendiente,,vencido
+caso-06,Federico Ejemplo,federico@example.com,,Alquiler noviembre,28500,UYU,05/11/2026,pendiente,,aviso2
+caso-07,Gabriela Ejemplo,gabriela@example.com,,Cuota academia,3900,UYU,10/11/2026,pendiente,,aviso2
+caso-08,Hugo Ejemplo,hugo@example.com,,Servicio atrasado,12800,UYU,31/10/2026,pendiente,,
+caso-09,Inés Ejemplo,ines@example.com,099111111,Honorarios octubre,16400,UYU,21/10/2026,pendiente,no,
+caso-10,Jorge Ejemplo,jorge@example.com,,Alquiler octubre,31000,UYU,06/10/2026,pendiente,,humano
+caso-11,Karina Ejemplo,karina@example.com,,Consulta veterinaria,2700,UYU,13/11/2026,pagó,,aviso2
+caso-12,Lautaro Ejemplo,lautaro@example.com,,Cuota gimnasio,1800,UYU,01/11/2026,pagada,,gracias
+caso-13,Mariana Ejemplo,mariana@example.com,,Honorarios,9400,UYU,05/11/2026,pausada,,vencido
+caso-14,Nicolás Ejemplo,nicolas@example.com,,Gastos comunes,6600,UYU,13/11/2026,pago_informado,,vencido
+caso-15-a,Olivia Ejemplo,olivia@example.com,,Servicio A,5000,UYU,19/11/2026,pendiente,,
+caso-15-b,Olivia Ejemplo,olivia@example.com,,Servicio B,7500,UYU,13/11/2026,pendiente,,vencido
+caso-16,Pablo Sin Contacto,,,Cuota mensual,3300,UYU,19/11/2026,pendiente,,
+caso-17,Raquel Ejemplo,raquel@example.com,099222222,Consulta,4100,UYU,19/11/2026,pendiente,no,
+caso-18,Sofía Ejemplo,sofia@example.com,,Servicio en dólares,120,USD,19/11/2026,pendiente,,
+caso-19,Tomás Ejemplo,tomas@example.com,,Monto localizado,"$ 8.500,50",UYU,19/11/2026,pendiente,,
+caso-20,Ursula Ejemplo,ursula@example.com,,Cuota futura,2500,UYU,24/11/2026,pendiente,,
+caso-21,Valeria Ejemplo,valeria@example.com,,Servicio regional,6500,ARS,13/11/2026,pendiente,,vencido
+caso-22,Washington Ejemplo,washington@example.com,,Servicio europeo,89.50,EUR,05/11/2026,pendiente,,aviso2
+caso-23,Ximena Ejemplo,ximena@example.com,099333333,Cuota con WhatsApp,4700,UYU,19/11/2026,pendiente,sí,
+caso-24,Yamila Ejemplo,yamila@example.com,,Pago reciente,5100,UYU,10/11/2026,pagada,,
+caso-25,Zoe Ejemplo,zoe@example.com,,Deuda antigua,15000,UYU,01/09/2026,pendiente,,aviso3

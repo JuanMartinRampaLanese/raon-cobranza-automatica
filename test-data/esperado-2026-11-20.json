@@ -1,0 +1,43 @@
+{
+  "envios": [
+    { "deudaIds": ["caso-01"], "etapa": "previo", "canal": "email", "para": "ana@example.com" },
+    { "deudaIds": ["caso-03"], "etapa": "vencido", "canal": "email", "para": "carla@example.com" },
+    { "deudaIds": ["caso-05"], "etapa": "aviso2", "canal": "email", "para": "elena@example.com" },
+    { "deudaIds": ["caso-06"], "etapa": "aviso3", "canal": "email", "para": "federico@example.com" },
+    { "deudaIds": ["caso-08"], "etapa": "aviso3", "canal": "email", "para": "hugo@example.com" },
+    { "deudaIds": ["caso-09"], "etapa": "humano", "canal": "email", "para": "cobranzas@raon.test" },
+    { "deudaIds": ["caso-11"], "etapa": "gracias", "canal": "email", "para": "karina@example.com" },
+    { "deudaIds": ["caso-15-a", "caso-15-b"], "etapa": "aviso2", "canal": "email", "para": "olivia@example.com" },
+    { "deudaIds": ["caso-17"], "etapa": "vencido", "canal": "email", "para": "raquel@example.com" },
+    { "deudaIds": ["caso-18"], "etapa": "vencido", "canal": "email", "para": "sofia@example.com" },
+    { "deudaIds": ["caso-19"], "etapa": "vencido", "canal": "email", "para": "tomas@example.com" },
+    { "deudaIds": ["caso-21"], "etapa": "aviso2", "canal": "email", "para": "valeria@example.com" },
+    { "deudaIds": ["caso-22"], "etapa": "aviso3", "canal": "email", "para": "washington@example.com" },
+    { "deudaIds": ["caso-23"], "etapa": "vencido", "canal": "email", "para": "ximena@example.com" },
+    { "deudaIds": ["caso-23"], "etapa": "vencido", "canal": "whatsapp", "para": "+59899333333" },
+    { "deudaIds": ["caso-24"], "etapa": "gracias", "canal": "email", "para": "yamila@example.com" },
+    { "deudaIds": ["caso-25"], "etapa": "humano", "canal": "email", "para": "cobranzas@raon.test" }
+  ],
+  "actualizaciones": [
+    { "deudaId": "caso-01", "ultimaEtapa": "previo", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-03", "ultimaEtapa": "vencido", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-05", "ultimaEtapa": "aviso2", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-06", "ultimaEtapa": "aviso3", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-08", "ultimaEtapa": "aviso3", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-09", "ultimaEtapa": "humano", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-11", "ultimaEtapa": "gracias", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-15-a", "ultimaEtapa": "vencido", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-15-b", "ultimaEtapa": "aviso2", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-17", "ultimaEtapa": "vencido", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-18", "ultimaEtapa": "vencido", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-19", "ultimaEtapa": "vencido", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-21", "ultimaEtapa": "aviso2", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-22", "ultimaEtapa": "aviso3", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-23", "ultimaEtapa": "vencido", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-24", "ultimaEtapa": "gracias", "fechaUltimaEtapa": "2026-11-20" },
+    { "deudaId": "caso-25", "ultimaEtapa": "humano", "fechaUltimaEtapa": "2026-11-20" }
+  ],
+  "advertencias": [
+    { "deudaId": "caso-16", "motivo": "Sin email ni WhatsApp autorizado" }
+  ]
+}

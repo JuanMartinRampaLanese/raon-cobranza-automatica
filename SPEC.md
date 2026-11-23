@@ -313,17 +313,17 @@ En español, con este orden:
 ## 21. Fases
 
 ### Fase 1 — Motor, plantillas, consola y n8n
-- [ ] Proyecto Next.js + TypeScript strict + Tailwind + shadcn/ui + Vitest + ESLint + Prettier
-- [ ] `.gitignore`, `.env.example`, `SECURITY.md`, README inicial
-- [ ] CI (lint, typecheck, test, build), gitleaks, CodeQL y Dependabot
-- [ ] `lib/fechas`: hoy en Montevideo, días hábiles y feriados
-- [ ] `lib/importar` con reporte de errores
-- [ ] `lib/motor`: `calcularEnvios` completo (reglas 1 a 9)
-- [ ] `lib/plantillas`: textos por defecto, `{detalle}` simple y agrupado, formato es-UY
-- [ ] `test-data/` con `esperado-2026-11-20.json` escrito a mano
-- [ ] Tests del motor, plantillas, importación y fechas
-- [ ] CLI `npm run simular -- --archivo ... --fecha AAAA-MM-DD` que imprime los mensajes del día
-- [ ] `npm run build:n8n` + `n8n/workflow.json` + `n8n/README.md` + test de equivalencia
+- [x] Proyecto Next.js + TypeScript strict + Tailwind + shadcn/ui + Vitest + ESLint + Prettier
+- [x] `.gitignore`, `.env.example`, `SECURITY.md`, README inicial
+- [x] CI (lint, typecheck, test, build), gitleaks, CodeQL y Dependabot
+- [x] `lib/fechas`: hoy en Montevideo, días hábiles y feriados
+- [x] `lib/importar` con reporte de errores
+- [x] `lib/motor`: `calcularEnvios` completo (reglas 1 a 9)
+- [x] `lib/plantillas`: textos por defecto, `{detalle}` simple y agrupado, formato es-UY
+- [x] `test-data/` con `esperado-2026-11-20.json` escrito a mano
+- [x] Tests del motor, plantillas, importación y fechas
+- [x] CLI `npm run simular -- --archivo ... --fecha AAAA-MM-DD` que imprime los mensajes del día
+- [x] `npm run build:n8n` + `n8n/workflow.json` + `n8n/README.md` + test de equivalencia
 
 ### Fase 2 — App web en modo demo (sin backend)
 - [ ] Landing con botón de demo
@@ -366,3 +366,8 @@ En español, con este orden:
 - Decisiones: ...
 - Probar a mano: ...
 -->
+
+### Fase 1 — 2026-11-23
+- Hecho: se creó la base Next.js con TypeScript estricto, Tailwind, shadcn/ui, Vitest, ESLint y Prettier; documentación inicial, variables falsas y automatizaciones de CI y seguridad; dominio compartido, fechas de Montevideo, importación CSV/XLSX con reporte, plantillas, motor puro completo, 25 casos inventados con resultado esperado escrito a mano, CLI y adaptación n8n con workflow, guía, bundle y prueba de equivalencia. Pasan lint, typecheck, 27 tests y build; `npm audit` informa 0 vulnerabilidades.
+- Decisiones: los mensajes agrupados toman la etapa más avanzada, pero cada deuda conserva su etapa propia en claves y actualizaciones; el detalle agrupado muestra todas las deudas pendientes del deudor; los cinco feriados fijos de la SPEC se generan para el año solicitado y el siguiente; el workflow n8n generado deja la agrupación desactivada para poder actualizar una fila por mensaje con cinco nodos, y documenta el nodo extra necesario si se activa; la página raíz es deliberadamente mínima para no adelantar la landing de la Fase 2.
+- Probar a mano: ejecutar la simulación indicada en este documento y revisar los 17 mensajes; importar `n8n/workflow.json` en una instancia real, pegar `n8n/codigo-nodo.js`, conectar una hoja y Gmail de prueba y confirmar la actualización por `id`; probar un CSV y un XLSX propios pero con datos inventados, especialmente fechas seriales, montos localizados y teléfonos uruguayos; revisar con una persona los textos de mail y WhatsApp antes de usarlos como plantillas.
