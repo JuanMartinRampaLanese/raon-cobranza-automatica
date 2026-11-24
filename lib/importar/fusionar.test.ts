@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { crearDatosEjemplo } from "@/lib/datos-ejemplo";
-import { fusionarImportacion } from "@/lib/importar/fusionar";
+import { aplicarImportacion, fusionarImportacion } from "@/lib/importar/fusionar";
 import { importarFilas } from "@/lib/importar";
 
 describe("reimportación", () => {
@@ -18,5 +18,21 @@ describe("reimportación", () => {
     expect(resultado.estado.deudores.find((deudor) => deudor.id === "fabian")?.pausado).toBe(true);
     expect(fusionada.deudorId).toBe("hugo");
     expect(resultado.estado.deudores.filter((deudor) => deudor.nombre === "Hugo Ramos")).toHaveLength(1);
+  });
+
+  it("crea un estado válido al importar sin datos previos", () => {
+    const reporte = importarFilas([{ id: "FAC-1", cliente: "Ana", email: "ana@ejemplo.test", concepto: "Servicio", monto: "1200", vencimiento: "24/12/2026" }]);
+    const resultado = aplicarImportacion(null, reporte, "2026-11-24");
+    expect(resultado.estado.deudas).toHaveLength(1);
+    expect(resultado.estado.datosEjemplo).toBe(false);
+    expect(resultado.reemplazoEjemplo).toBe(false);
+  });
+
+  it("reemplaza los datos de ejemplo en vez de mezclarlos", () => {
+    const reporte = importarFilas([{ id: "FAC-2", cliente: "Propio", email: "propio@ejemplo.test", concepto: "Servicio", monto: "2400", vencimiento: "24/12/2026" }]);
+    const resultado = aplicarImportacion(crearDatosEjemplo("2026-11-24"), reporte, "2026-11-24");
+    expect(resultado.reemplazoEjemplo).toBe(true);
+    expect(resultado.estado.deudas.map((deuda) => deuda.id)).toEqual(["FAC-2"]);
+    expect(resultado.estado.historial).toEqual([]);
   });
 });

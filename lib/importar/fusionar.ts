@@ -1,4 +1,5 @@
 import type { EstadoCobranza } from "@/lib/almacen/tipos";
+import { crearEstadoVacio } from "@/lib/almacen";
 import type { AdvertenciaImportacion, ReporteImportacion } from "@/lib/importar";
 
 export function fusionarImportacion(estado: EstadoCobranza, reporte: ReporteImportacion): { estado: EstadoCobranza; advertencias: AdvertenciaImportacion[] } {
@@ -29,5 +30,18 @@ export function fusionarImportacion(estado: EstadoCobranza, reporte: ReporteImpo
       ...(anterior.pagadaEl ? { pagadaEl: anterior.pagadaEl } : {}),
     });
   }
-  return { estado: { ...estado, deudores: [...deudores.values()], deudas: [...deudas.values()] }, advertencias };
+  return { estado: { ...estado, datosEjemplo: false, deudores: [...deudores.values()], deudas: [...deudas.values()] }, advertencias };
+}
+
+export function aplicarImportacion(estado: EstadoCobranza | null, reporte: ReporteImportacion, hoy: string): { estado: EstadoCobranza; advertencias: AdvertenciaImportacion[]; reemplazoEjemplo: boolean } {
+  const base = estado ?? crearEstadoVacio(hoy);
+  if (base.datosEjemplo) {
+    return {
+      estado: { ...base, datosEjemplo: false, deudores: reporte.deudores, deudas: reporte.deudas, historial: [], actualizadoEl: hoy },
+      advertencias: reporte.advertencias,
+      reemplazoEjemplo: true,
+    };
+  }
+  const fusion = fusionarImportacion(base, reporte);
+  return { ...fusion, estado: { ...fusion.estado, actualizadoEl: hoy }, reemplazoEjemplo: false };
 }

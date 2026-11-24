@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CLAVE_ALMACEN, crearAlmacenLocal, estadoCobranzaSchema, limitarHistorial } from "@/lib/almacen";
+import { CLAVE_ALMACEN, configCobranzaSchema, crearAlmacenLocal, crearEstadoVacio, estadoCobranzaSchema, limitarHistorial } from "@/lib/almacen";
 import { crearDatosEjemplo } from "@/lib/datos-ejemplo";
 
 class StorageFalso {
@@ -29,13 +29,15 @@ describe("almacén local", () => {
     expect(almacen.leer().estado).toEqual(estado);
   });
 
-  it("migra datos v1 anteriores agregando la plantilla de estado de cuenta", () => {
+  it("migra datos v1 anteriores agregando plantilla y marca de datos propios", () => {
     const storage = new StorageFalso();
     const anterior = { ...crearDatosEjemplo("2026-11-24") } as Record<string, unknown>;
     delete anterior.plantillaEstadoCuenta;
+    delete anterior.datosEjemplo;
     storage.datos.set(CLAVE_ALMACEN, JSON.stringify(anterior));
     const leido = crearAlmacenLocal(storage).leer().estado;
     expect(leido?.plantillaEstadoCuenta.asunto).toContain("Estado de cuenta");
+    expect(leido?.datosEjemplo).toBe(false);
   });
 
   it("recorta el historial a 3000 y conserva un estado válido", () => {
@@ -44,5 +46,20 @@ describe("almacén local", () => {
     const limitado = limitarHistorial(estado);
     expect(limitado.historial).toHaveLength(3000);
     expect(estadoCobranzaSchema.safeParse(limitado).success).toBe(true);
+  });
+
+  it("crea un estado vacío válido fuera del modo demo", () => {
+    const estado = crearEstadoVacio("2026-11-24");
+    expect(estado.deudas).toEqual([]);
+    expect(estado.datosEjemplo).toBe(false);
+    expect(estadoCobranzaSchema.safeParse(estado).success).toBe(true);
+  });
+
+  it("rechaza fechas y secuencias de configuración inválidas", () => {
+    const estado = crearDatosEjemplo("2026-11-24");
+    expect(configCobranzaSchema.safeParse({ ...estado.config, feriados: ["2026-02-31"] }).success).toBe(false);
+    expect(configCobranzaSchema.safeParse({ ...estado.config, etapas: estado.config.etapas.map((etapa) => ({ ...etapa, desde: 1 })) }).success).toBe(false);
+    expect(configCobranzaSchema.safeParse({ ...estado.config, emailDuenio: "sin-arroba" }).success).toBe(false);
+    expect(configCobranzaSchema.safeParse({ ...estado.config, diasHabiles: [] }).success).toBe(false);
   });
 });

@@ -17,6 +17,7 @@ export interface RegistroEnvio {
 
 export interface EstadoCobranza {
   version: 1;
+  datosEjemplo: boolean;
   deudores: Deudor[];
   deudas: Deuda[];
   config: ConfigCobranza;

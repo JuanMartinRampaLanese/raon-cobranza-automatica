@@ -1,5 +1,6 @@
 import type { EstadoCobranza, RegistroEnvio } from "@/lib/almacen/tipos";
 import { configPorDefecto, type Deuda, type Deudor, type Etapa } from "@/lib/dominio";
+import { sumarDias } from "@/lib/fechas";
 import { plantillaEstadoCuentaPorDefecto, plantillasPorDefecto } from "@/lib/plantillas";
 
 export function crearDatosEjemplo(hoy: string): EstadoCobranza {
@@ -27,12 +28,7 @@ export function crearDatosEjemplo(hoy: string): EstadoCobranza {
     registro("hist-2", "carla", ["deuda-carla-b"], "vencido", "carla@ejemplo.test", sumarDias(hoy, -6)),
     registro("hist-3", "diego", ["deuda-diego"], "aviso2", "diego@ejemplo.test", sumarDias(hoy, -6)),
   ];
-  return { version: 1, deudores, deudas, config: { ...configPorDefecto(anio), negocio: "RAON Demo", emailDuenio: "cobranzas@raon.test" }, plantillas: structuredClone(plantillasPorDefecto), plantillaEstadoCuenta: structuredClone(plantillaEstadoCuentaPorDefecto), historial, actualizadoEl: hoy };
-}
-
-export function sumarDias(fecha: string, dias: number): string {
-  const [anio, mes, dia] = fecha.split("-").map(Number);
-  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+  return { version: 1, datosEjemplo: true, deudores, deudas, config: { ...configPorDefecto(anio), negocio: "RAON Demo", emailDuenio: "cobranzas@raon.test" }, plantillas: structuredClone(plantillasPorDefecto), plantillaEstadoCuenta: structuredClone(plantillaEstadoCuentaPorDefecto), historial, actualizadoEl: hoy };
 }
 
 function primerDiaMesAnterior(fecha: string): string { const [anio, mes] = fecha.split("-").map(Number); return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 10); }

@@ -1,9 +1,8 @@
 import type { EstadoCobranza, RegistroEnvio } from "@/lib/almacen/tipos";
 import type { Canal, Deuda, Envio } from "@/lib/dominio";
-import { diferenciaDias, esDiaHabil } from "@/lib/fechas";
+import { diferenciaDias, esDiaHabil, sumarDias } from "@/lib/fechas";
 import { calcularEnvios } from "@/lib/motor";
 import { renderizarEstadoCuenta } from "@/lib/plantillas";
-import { sumarDias } from "@/lib/datos-ejemplo";
 
 type Salida = ReturnType<typeof calcularEnvios>;
 
@@ -27,12 +26,17 @@ export function siguienteDiaHabil(fecha: string, estado: Pick<EstadoCobranza, "c
   throw new Error("No se encontró un día hábil próximo");
 }
 
-export function marcarComoEnviados(estado: EstadoCobranza, salida: Salida, fecha: string): EstadoCobranza {
+export function puedeMarcarComoEnviados(estado: Pick<EstadoCobranza, "config">, fecha: string, hoy: string): boolean {
+  return fecha === hoy && esDiaHabil(hoy, estado.config.diasHabiles, estado.config.feriados);
+}
+
+export function marcarComoEnviados(estado: EstadoCobranza, salida: Salida, fecha: string, hoy: string): EstadoCobranza {
+  if (!puedeMarcarComoEnviados(estado, fecha, hoy)) throw new Error("Solo podés marcar envíos del día real cuando es hábil");
   const nuevos = salida.envios.map((envio, indice): RegistroEnvio => ({ id: `marcado:${fecha}:${indice}:${envio.claves.join("|")}`, deudorId: envio.deudorId, deudaIds: envio.deudaIds, etapa: envio.etapa, canal: envio.canal, para: envio.para, ...(envio.asunto ? { asunto: envio.asunto } : {}), cuerpo: envio.cuerpo, estado: "marcado", creadoEl: `${fecha}T12:00:00.000Z` }));
   return { ...estado, deudas: aplicarActualizaciones(estado.deudas, salida.actualizaciones), historial: [...estado.historial, ...nuevos].slice(-3000), actualizadoEl: fecha };
 }
 
-export function crearEstadoCuenta(estado: EstadoCobranza, deudorId: string, canal: Canal, fecha: string): { envio: Envio; estado: EstadoCobranza } {
+export function prepararEstadoCuenta(estado: EstadoCobranza, deudorId: string, canal: Canal, fecha: string): Envio {
   const deudor = estado.deudores.find((item) => item.id === deudorId);
   if (!deudor) throw new Error("Deudor inexistente");
   const deudas = estado.deudas.filter((deuda) => deuda.deudorId === deudorId && deuda.estado !== "pagada");
@@ -41,8 +45,12 @@ export function crearEstadoCuenta(estado: EstadoCobranza, deudorId: string, cana
   if (!para || (canal === "whatsapp" && !deudor.whatsappConsentimiento)) throw new Error("Canal no disponible");
   const render = renderizarEstadoCuenta({ deudor, deudas, negocio: estado.config.negocio, datosPago: estado.config.datosPago, hoy: fecha, plantilla: estado.plantillaEstadoCuenta });
   const envio: Envio = { deudorId, deudaIds: deudas.map((deuda) => deuda.id), etapa: "vencido", canal, para, ...(canal === "email" ? { asunto: render.asunto, html: render.html } : {}), cuerpo: render.cuerpo, claves: [] };
-  const registro: RegistroEnvio = { id: `estado:${fecha}:${deudorId}:${canal}:${estado.historial.length}`, deudorId, deudaIds: envio.deudaIds, etapa: "estado_cuenta", canal, para, ...(envio.asunto ? { asunto: envio.asunto } : {}), cuerpo: envio.cuerpo, estado: "marcado", creadoEl: `${fecha}T12:00:00.000Z` };
-  return { envio, estado: { ...estado, historial: [...estado.historial, registro].slice(-3000), actualizadoEl: fecha } };
+  return envio;
+}
+
+export function marcarEstadoCuentaEnviado(estado: EstadoCobranza, envio: Envio, fecha: string): EstadoCobranza {
+  const registro: RegistroEnvio = { id: `estado:${fecha}:${envio.deudorId}:${envio.canal}:${estado.historial.length}`, deudorId: envio.deudorId, deudaIds: envio.deudaIds, etapa: "estado_cuenta", canal: envio.canal, para: envio.para, ...(envio.asunto ? { asunto: envio.asunto } : {}), cuerpo: envio.cuerpo, estado: "marcado", creadoEl: `${fecha}T12:00:00.000Z` };
+  return { ...estado, historial: [...estado.historial, registro].slice(-3000), actualizadoEl: fecha };
 }
 
 function aplicarActualizaciones(deudas: Deuda[], actualizaciones: Salida["actualizaciones"]): Deuda[] {

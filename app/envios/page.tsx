@@ -2,27 +2,72 @@
 
 import { CalendarDays, CheckCircle2, Copy, ExternalLink, Mail, MessageCircle, Send } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Dialogo } from "@/components/app/dialogo";
 import { useCobranza } from "@/components/app/proveedor-cobranza";
 import { esDiaHabil } from "@/lib/fechas";
 import { calcularEnvios } from "@/lib/motor";
-import { marcarComoEnviados, siguienteDiaHabil, simularHastaFecha } from "@/lib/simulacion";
+import { formatearFecha, nombreEtapa } from "@/lib/presentacion";
+import { marcarComoEnviados, puedeMarcarComoEnviados, siguienteDiaHabil, simularHastaFecha } from "@/lib/simulacion";
 
 export default function Envios() {
   const { estado, hoy, actualizar, modoDemo } = useCobranza();
-  const [fechaElegida, setFechaElegida] = useState<string>(); const [marcado, setMarcado] = useState(false);
-  const habil = estado ? esDiaHabil(hoy, estado.config.diasHabiles, estado.config.feriados) : true;
-  const proximo = estado && !habil ? siguienteDiaHabil(hoy, estado) : null;
-  const fecha = fechaElegida ?? proximo ?? hoy;
-  const calculo = useMemo(() => { if (!estado) return { resultado: null, error: undefined }; try { return { resultado: fecha === hoy ? calcularEnvios({ deudores: estado.deudores, deudas: estado.deudas, config: estado.config, plantillas: estado.plantillas, hoy: fecha }) : simularHastaFecha(estado, hoy, fecha), error: undefined }; } catch (e) { return { resultado: null, error: e instanceof Error ? e.message : "No se pudo simular" }; } }, [estado, fecha, hoy]);
+  const [fechaElegida, setFechaElegida] = useState<string>();
+  const [marcado, setMarcado] = useState(false);
+  const [confirmarMarcado, setConfirmarMarcado] = useState(false);
+  const [copias, setCopias] = useState<Record<string, "ok" | "error">>({});
+
+  const calendario = useMemo(() => {
+    if (!estado) return { habil: true, proximo: null as string | null, error: undefined as string | undefined };
+    if (estado.config.diasHabiles.length === 0) return { habil: false, proximo: null, error: "Configurá al menos un día hábil antes de preparar envíos." };
+    try {
+      const habil = esDiaHabil(hoy, estado.config.diasHabiles, estado.config.feriados);
+      return { habil, proximo: habil ? null : siguienteDiaHabil(hoy, estado), error: undefined };
+    } catch (error) {
+      return { habil: false, proximo: null, error: error instanceof Error ? error.message : "No se pudo calcular el calendario" };
+    }
+  }, [estado, hoy]);
+  const fecha = fechaElegida ?? calendario.proximo ?? hoy;
+  const calculo = useMemo(() => {
+    if (!estado || calendario.error) return { resultado: null, error: calendario.error };
+    try {
+      return { resultado: fecha === hoy ? calcularEnvios({ deudores: estado.deudores, deudas: estado.deudas, config: estado.config, plantillas: estado.plantillas, hoy: fecha }) : simularHastaFecha(estado, hoy, fecha), error: undefined };
+    } catch (error) {
+      return { resultado: null, error: error instanceof Error ? error.message : "No se pudo simular" };
+    }
+  }, [calendario.error, estado, fecha, hoy]);
   const { resultado, error } = calculo;
-  if (!estado) return <main className="pagina"><div className="vacio"><h1>No hay datos para revisar</h1><p>Importá una planilla o cargá la demo.</p></div></main>;
-  function marcar() { if (!estado || !resultado || resultado.envios.length === 0 || !window.confirm(`¿Marcar ${resultado.envios.length} envíos como realizados?`)) return; actualizar(marcarComoEnviados(estado, resultado, fecha)); setMarcado(true); }
-  async function copiar(texto: string) { await navigator.clipboard.writeText(texto); }
-  return <main className="pagina"><header className="cabecera-pagina"><div><p className="eyebrow">Bandeja diaria</p><h1>Envíos</h1><p>Previsualizá cada mensaje y registrá solamente lo que realmente enviaste.</p></div><button className="boton primario" disabled={modoDemo} title={modoDemo ? "Deshabilitado en modo demo" : undefined}><Send size={17} /> Enviar ahora</button></header>
-    {!habil && <div className="mensaje info"><CalendarDays /><span><strong>Hoy no es día hábil.</strong>La próxima ejecución corresponde al {proximo}.</span></div>}
-    <section className="tarjeta simulador"><div><label htmlFor="fecha-simulacion">Simular hasta una fecha</label><p>Avanza día por día sin modificar tus datos.</p></div><input id="fecha-simulacion" type="date" min={hoy} value={fecha} onChange={(e) => { setFechaElegida(e.target.value); setMarcado(false); }} /></section>
-    {error && <div className="mensaje error">{error}</div>}
-    <section><div className="seccion-titulo"><div><p className="eyebrow">Vista previa · {fecha}</p><h2>{resultado?.envios.length ?? 0} mensajes preparados</h2></div>{resultado && resultado.advertencias.length > 0 && <span>{resultado.advertencias.length} advertencias</span>}</div><div className="envios-grid">{resultado?.envios.map((envio, indice) => <article className="tarjeta envio" key={`${envio.deudorId}-${envio.canal}-${indice}`}><header><span className={`canal canal-${envio.canal}`}>{envio.canal === "email" ? <Mail /> : <MessageCircle />}{envio.canal}</span><span>{envio.etapa}</span></header><h3>{estado.deudores.find((d) => d.id === envio.deudorId)?.nombre}</h3><small>Para: {envio.para}</small>{envio.asunto && <p className="asunto"><strong>Asunto</strong>{envio.asunto}</p>}<pre>{envio.cuerpo}</pre><footer><button className="boton icono" aria-label="Copiar mensaje" onClick={() => void copiar(envio.cuerpo)}><Copy /></button>{!modoDemo && (envio.canal === "email" ? <a className="boton secundario" href={`mailto:${envio.para}?subject=${encodeURIComponent(envio.asunto ?? "")}&body=${encodeURIComponent(envio.cuerpo)}`}><ExternalLink /> Abrir correo</a> : <a className="boton secundario" target="_blank" rel="noreferrer" href={`https://wa.me/${envio.para.replace(/\D/g, "")}?text=${encodeURIComponent(envio.cuerpo)}`}><ExternalLink /> Abrir WhatsApp</a>)}</footer></article>)}</div>{resultado?.envios.length === 0 && <div className="vacio-linea">No hay mensajes que correspondan para esta fecha.</div>}</section>
-    {resultado && resultado.envios.length > 0 && <div className="barra-accion"><div>{marcado ? <><CheckCircle2 /> Envíos registrados en el historial.</> : "Abrí cada canal, enviá y después registrá el lote."}</div><button className="boton primario" disabled={marcado} onClick={marcar}>Marcar {resultado.envios.length} como enviados</button></div>}
+  const puedeMarcar = Boolean(estado && resultado && resultado.envios.length > 0 && puedeMarcarComoEnviados(estado, fecha, hoy));
+
+  if (!estado || estado.deudas.length === 0) return <main className="pagina"><div className="vacio"><h1>No hay datos para revisar</h1><p>Importá una planilla para preparar los avisos.</p></div></main>;
+
+  function marcar() {
+    if (!estado || !resultado || !puedeMarcar) return;
+    try {
+      actualizar(marcarComoEnviados(estado, resultado, fecha, hoy));
+      setMarcado(true);
+      setConfirmarMarcado(false);
+    } catch {
+      setConfirmarMarcado(false);
+    }
+  }
+
+  async function copiar(clave: string, texto: string) {
+    try { await navigator.clipboard.writeText(texto); setCopias((actual) => ({ ...actual, [clave]: "ok" })); }
+    catch { setCopias((actual) => ({ ...actual, [clave]: "error" })); }
+  }
+
+  const nombre = (deudorId?: string) => estado.deudores.find((deudor) => deudor.id === deudorId)?.nombre ?? "Persona sin identificar";
+
+  return <main className="pagina">
+    <header className="cabecera-pagina"><div><h1>Envíos</h1><p>Previsualizá cada mensaje y registrá solamente lo que realmente enviaste.</p></div><button className="boton primario" disabled title="Disponible en una fase posterior"><Send size={17} /> Disponible con cuenta</button></header>
+    {!calendario.habil && !calendario.error && <div className="mensaje info"><CalendarDays /><span><strong>Hoy no es día hábil.</strong>La próxima vista corresponde al {calendario.proximo ? formatearFecha(calendario.proximo) : "próximo día configurado"}.</span></div>}
+    <section className="tarjeta simulador"><div><label htmlFor="fecha-simulacion">Simular hasta una fecha</label><p>Avanza día por día sin modificar tus datos.</p></div><input id="fecha-simulacion" type="date" min={hoy} value={fecha} onChange={(evento) => { setFechaElegida(evento.target.value); setMarcado(false); }} /></section>
+    {error && <div className="mensaje error" role="alert"><strong>No pudimos preparar la vista.</strong> {error}</div>}
+    <section><div className="seccion-titulo"><div><h2>{resultado?.envios.length ?? 0} mensajes preparados</h2><p>Vista previa del {formatearFecha(fecha)}{fecha !== hoy ? ", solo simulación" : ""}</p></div></div>
+      {resultado && resultado.advertencias.length > 0 && <div className="advertencias-envio"><h3>Advertencias</h3><ul>{resultado.advertencias.map((advertencia, indice) => <li key={`${advertencia.deudorId}-${advertencia.deudaId}-${indice}`}><strong>{nombre(advertencia.deudorId)}</strong><span>{advertencia.motivo}</span></li>)}</ul></div>}
+      <div className="envios-grid">{resultado?.envios.map((envio, indice) => { const clave = `${envio.deudorId}-${envio.canal}-${indice}`; return <article className="tarjeta envio" key={clave}><header><span className={`canal canal-${envio.canal}`}>{envio.canal === "email" ? <Mail /> : <MessageCircle />}{envio.canal === "email" ? "Email" : "WhatsApp"}</span><span>{nombreEtapa(envio.etapa)}</span></header><h3>{nombre(envio.deudorId)}</h3><small>Para: {envio.para}</small>{envio.asunto && <p className="asunto"><strong>Asunto</strong>{envio.asunto}</p>}<pre>{envio.cuerpo}</pre><p className="estado-copia" role="status">{copias[clave] === "ok" ? "Copiado" : copias[clave] === "error" ? "No pudimos copiar. Seleccioná el texto manualmente." : ""}</p><footer><button className="boton icono" aria-label={`Copiar mensaje para ${nombre(envio.deudorId)}`} onClick={() => void copiar(clave, envio.cuerpo)}><Copy /></button>{!modoDemo && (envio.canal === "email" ? <a className="boton secundario" href={`mailto:${envio.para}?subject=${encodeURIComponent(envio.asunto ?? "")}&body=${encodeURIComponent(envio.cuerpo)}`}><ExternalLink /> Abrir correo</a> : <a className="boton secundario" target="_blank" rel="noreferrer" href={`https://wa.me/${envio.para.replace(/\D/g, "")}?text=${encodeURIComponent(envio.cuerpo)}`}><ExternalLink /> Abrir WhatsApp</a>)}</footer></article>; })}</div>{resultado?.envios.length === 0 && !error && <div className="vacio-linea">No hay mensajes que correspondan para esta fecha.</div>}
+    </section>
+    {resultado && resultado.envios.length > 0 && <div className="barra-accion"><div>{marcado ? <><CheckCircle2 /> Envíos registrados en el historial.</> : fecha === hoy && calendario.habil ? "Abrí cada canal, enviá y después registrá el lote." : "Esta vista es una simulación y no puede modificar tus datos."}</div><button className="boton primario" disabled={marcado || !puedeMarcar} onClick={() => setConfirmarMarcado(true)}>Marcar {resultado.envios.length} como enviados</button></div>}
+    <Dialogo abierto={confirmarMarcado} titulo="Marcar envíos como realizados" descripcion={`Se van a registrar ${resultado?.envios.length ?? 0} mensajes del día de hoy y se actualizarán sus etapas.`} onCerrar={() => setConfirmarMarcado(false)}><div className="acciones-dialogo"><button className="boton secundario" onClick={() => setConfirmarMarcado(false)}>Cancelar</button><button className="boton primario" onClick={marcar}>Marcar como enviados</button></div></Dialogo>
   </main>;
 }

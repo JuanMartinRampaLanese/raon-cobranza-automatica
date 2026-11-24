@@ -41,6 +41,13 @@ Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y 
 Marcá en SPEC.md los ítems que quedaron hechos y escribí en "Registro de avances" qué hiciste, qué decidiste y qué tengo que probar a mano.
 ```
 
+### Pulido antes de mostrarla a clientes (opcional, antes de la Fase 3)
+```
+Leé AGENTS.md y SPEC.md completos. Implementá SOLO los ítems de "Pulido antes de mostrarla a clientes (2026-11-24)" en SPEC.md.
+Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y npm run build. Revisá cada pantalla a 1440 px y a 390 px.
+Marcá en SPEC.md los ítems que quedaron hechos y escribí en "Registro de avances" qué hiciste y qué tengo que probar a mano.
+```
+
 ### Fase 3 — Cuentas, mail real y envío diario
 ```
 Leé AGENTS.md y SPEC.md completos. Implementá SOLO la Fase 3 de SPEC.md.

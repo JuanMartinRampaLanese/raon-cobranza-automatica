@@ -23,6 +23,12 @@ export function hoyEnMontevideo(instante = new Date()): string {
   return `${tomar("year")}-${tomar("month")}-${tomar("day")}`;
 }
 
+export function sumarDias(fecha: string, dias: number): string {
+  validarFecha(fecha);
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
 export function diaSemana(fecha: string): number {
   validarFecha(fecha);
   const [anio, mes, dia] = fecha.split("-").map(Number);

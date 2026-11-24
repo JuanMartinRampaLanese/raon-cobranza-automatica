@@ -161,3 +161,40 @@
 - [x] `npm run typecheck`.
 - [x] `npm test`.
 - [x] `npm run build`.
+
+# Correcciones de la revisión de la Fase 2 — 2026-11-24
+
+## Tarea 19: Estado, demo y validación
+
+- [x] Usar la fecha de Montevideo y activar demo solo con `NEXT_PUBLIC_DEMO_MODE=true`.
+- [x] Crear estado vacío fuera de demo y distinguir datos propios de datos de ejemplo.
+- [x] Validar montos, fechas, configuración y estado persistido; mover `sumarDias` a fechas.
+- [x] Cubrir modo demo, importación sin estado y reemplazo de ejemplo con pruebas.
+
+## Tarea 20: Acciones y diálogos
+
+- [x] Reemplazar `prompt`, `confirm` y `alert` por `<dialog>` nativo.
+- [x] Editar y pausar la deuda sin confundir la pausa del deudor.
+- [x] Preparar el estado de cuenta sin registrarlo hasta marcarlo enviado.
+
+## Tarea 21: Envíos y configuración
+
+- [x] Bloquear el marcado de simulaciones y de días no hábiles.
+- [x] Mostrar errores, advertencias y estados de copia; mantener envío real deshabilitado.
+- [x] Editar configuración en borrador, validar y advertir cambios sin guardar.
+
+## Tarea 22: Diseño obligatorio
+
+- [x] Aplicar la paleta RAON exacta y reservar colores de atraso para sus estados.
+- [x] Implementar la regla horizontal proporcional con marcas y filtro.
+- [x] Corregir nombres, fechas, columna Atraso, tablas móviles, sidebar y landing.
+
+## Punto de control: revisión completa
+
+- [x] Pruebas focalizadas de todas las correcciones.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.
+- [x] Revisar `/`, `/panel`, `/importar`, `/envios` y `/configuracion` a 1440 px y 390 px.
+- [x] Actualizar `SPEC.md` y el Registro de avances.

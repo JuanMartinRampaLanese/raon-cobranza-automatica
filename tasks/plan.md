@@ -115,3 +115,38 @@ Dominio de la app + almacén local
 ### Fuera de alcance
 
 Supabase, autenticación, envíos reales, cron, página pública del deudor, webhook y API de pagos (Fases 3 y 4).
+
+## Correcciones de la revisión de la Fase 2 — 2026-11-24
+
+### Alcance
+
+Implementar únicamente los ítems de la revisión de Fase 2 definidos en `SPEC.md`: fuente de fecha y modo demo, separación entre datos de ejemplo y propios, validaciones y diálogos nativos, límites de la simulación manual, borrador de configuración, flujo explícito del estado de cuenta y correcciones visuales obligatorias de la sección 9.
+
+### Cortes verticales
+
+1. **Estado y validación:** fecha de Montevideo, modo demo opt-in, estado vacío persistible, marca de datos de ejemplo, esquema Zod estricto y `sumarDias` en `lib/fechas`.
+2. **Acciones manuales:** importación sin estado previo, reemplazo de muestra, cobros editables con validación, pausa por deuda y diálogos nativos.
+3. **Envíos y configuración:** bloqueo de marcado fuera de hoy hábil, advertencias legibles, copia con estado, borrador validado y aviso de cambios sin guardar.
+4. **Estado de cuenta:** preparar mensaje, copiar o abrir canal y registrar historial únicamente al confirmar el envío.
+5. **Sistema visual:** paleta exacta RAON, regla horizontal de atraso proporcional, nombres y fechas legibles, tablas contenidas en móvil, sidebar de altura completa y landing sin cifras inventadas.
+6. **Verificación:** pruebas focalizadas, lint, tipos, suite, build y revisión de las cinco pantallas a 1440 px y 390 px.
+
+### Decisiones
+
+- `datosEjemplo` será parte versionada del estado local para que importar pueda reemplazar la muestra sin mezclarla con datos propios.
+- La validación se concentra en esquemas y funciones puras compartidas; las pantallas muestran los errores antes de persistir.
+- La vista previa de una fecha futura nunca muta deudas ni historial; solo el día real y hábil habilita el marcado.
+- La regla de atraso usa una sola barra segmentada por cantidad de deudas y reserva verde, ámbar y ladrillo exclusivamente para estados de atraso.
+
+### Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|---|---|
+| Datos locales anteriores sin `datosEjemplo` | Migrar el campo con valor predeterminado `false` al leer. |
+| Un formulario inválido llega al almacén | Validar la actualización completa con Zod y capturar errores en la interfaz. |
+| Diálogos inaccesibles o con foco perdido | Usar `<dialog>` nativo, botones semánticos, cierre por Escape y foco visible. |
+| La tabla ensancha la página móvil | Encapsular su overflow y convertir acciones en controles compactos con nombre accesible. |
+
+### Fuera de alcance
+
+No se implementan ítems nuevos de Fase 3 o 4, autenticación, envíos reales ni cambios funcionales no pedidos por la revisión.

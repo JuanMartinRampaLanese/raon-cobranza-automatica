@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 import type { EstadoCobranza } from "@/lib/almacen/tipos";
+import { configPorDefecto } from "@/lib/dominio";
+import { esFechaISO } from "@/lib/fechas";
+import { plantillaEstadoCuentaPorDefecto, plantillasPorDefecto } from "@/lib/plantillas";
 
 export const CLAVE_ALMACEN = "raon-cobranza:v1";
 const MAX_HISTORIAL = 3000;
@@ -9,13 +12,45 @@ const etapaSchema = z.enum(["previo", "vencido", "aviso2", "aviso3", "humano", "
 const monedaSchema = z.enum(["UYU", "USD", "ARS", "EUR"]);
 const estadoDeudaSchema = z.enum(["pendiente", "pagada", "pausada", "pago_informado"]);
 const deudorSchema = z.object({ id: z.string().min(1), idExterno: z.string().optional(), nombre: z.string().min(1), email: z.string().optional(), telefono: z.string().optional(), whatsappConsentimiento: z.boolean(), pausado: z.boolean() });
-const deudaSchema = z.object({ id: z.string().min(1), idExterno: z.string().optional(), deudorId: z.string().min(1), concepto: z.string().min(1), centavos: z.number().int().nonnegative(), moneda: monedaSchema, vencimiento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), estado: estadoDeudaSchema, ultimaEtapa: etapaSchema.nullable(), fechaUltimaEtapa: z.string().optional(), pagadaEl: z.string().optional() });
-const configSchema = z.object({ negocio: z.string(), datosPago: z.string(), emailDuenio: z.string(), etapas: z.array(z.object({ id: z.enum(["previo", "vencido", "aviso2", "aviso3"]), desde: z.number() })), diasAlertaHumano: z.number(), diasHabiles: z.array(z.number().int()), feriados: z.array(z.string()), canales: z.object({ email: z.boolean(), whatsapp: z.boolean() }), agruparPorDeudor: z.boolean() });
+const fechaSchema = z.string().refine(esFechaISO, "Usá una fecha válida con formato AAAA-MM-DD");
+const deudaSchema = z.object({ id: z.string().min(1), idExterno: z.string().optional(), deudorId: z.string().min(1), concepto: z.string().min(1), centavos: z.number().int().nonnegative(), moneda: monedaSchema, vencimiento: fechaSchema, estado: estadoDeudaSchema, ultimaEtapa: etapaSchema.nullable(), fechaUltimaEtapa: fechaSchema.optional(), pagadaEl: fechaSchema.optional() });
+const ETAPAS_CONFIG = ["previo", "vencido", "aviso2", "aviso3"] as const;
+export const configCobranzaSchema = z.object({
+  negocio: z.string().trim().min(1, "Escribí el nombre del negocio"),
+  datosPago: z.string().trim().min(1, "Escribí los datos de pago"),
+  emailDuenio: z.email("Escribí un email válido"),
+  etapas: z.array(z.object({ id: z.enum(ETAPAS_CONFIG), desde: z.number().int() })).length(4),
+  diasAlertaHumano: z.number().int().positive(),
+  diasHabiles: z.array(z.number().int().min(1).max(7)).min(1, "Elegí al menos un día hábil"),
+  feriados: z.array(fechaSchema),
+  canales: z.object({ email: z.boolean(), whatsapp: z.boolean() }),
+  agruparPorDeudor: z.boolean(),
+}).superRefine((config, contexto) => {
+  const ids = config.etapas.map((etapa) => etapa.id);
+  if (ids.some((id, indice) => id !== ETAPAS_CONFIG[indice])) contexto.addIssue({ code: "custom", path: ["etapas"], message: "Las etapas deben mantener el orden previo, vencido, aviso 2 y aviso 3" });
+  const dias = config.etapas.map((etapa) => etapa.desde);
+  if (dias[0] >= 0 || dias.some((dia, indice) => indice > 0 && dia - dias[indice - 1] < 1) || config.diasAlertaHumano - dias.at(-1)! < 1) contexto.addIssue({ code: "custom", path: ["etapas"], message: "Separá cada etapa por al menos un día y dejá el aviso previo antes del vencimiento" });
+  if (new Set(config.diasHabiles).size !== config.diasHabiles.length) contexto.addIssue({ code: "custom", path: ["diasHabiles"], message: "No repitas días hábiles" });
+});
 const plantillaSchema = z.object({ asunto: z.string(), cuerpo: z.string(), whatsapp: z.string() });
 const plantillasSchema = z.object({ previo: plantillaSchema, vencido: plantillaSchema, aviso2: plantillaSchema, aviso3: plantillaSchema, humano: plantillaSchema, gracias: plantillaSchema });
 const registroSchema = z.object({ id: z.string(), deudorId: z.string(), deudaIds: z.array(z.string()), etapa: z.enum(["previo", "vencido", "aviso2", "aviso3", "humano", "gracias", "estado_cuenta"]), canal: z.enum(["email", "whatsapp"]), para: z.string(), asunto: z.string().optional(), cuerpo: z.string(), estado: z.literal("marcado"), creadoEl: z.string() });
 
-export const estadoCobranzaSchema: z.ZodType<EstadoCobranza> = z.object({ version: z.literal(1), deudores: z.array(deudorSchema), deudas: z.array(deudaSchema), config: configSchema, plantillas: plantillasSchema, plantillaEstadoCuenta: z.object({ asunto: z.string(), cuerpo: z.string() }).default({ asunto: "Estado de cuenta — {negocio}", cuerpo: "Hola {nombre}:\n\nTe enviamos tu estado de cuenta:\n{detalle}\n\nPodés pagar a: {datos_pago}\nVer el detalle o avisarnos que ya pagaste: {enlace}{pie}" }), historial: z.array(registroSchema), actualizadoEl: z.string() });
+export const estadoCobranzaSchema: z.ZodType<EstadoCobranza> = z.object({ version: z.literal(1), datosEjemplo: z.boolean().default(false), deudores: z.array(deudorSchema), deudas: z.array(deudaSchema), config: configCobranzaSchema, plantillas: plantillasSchema, plantillaEstadoCuenta: z.object({ asunto: z.string(), cuerpo: z.string() }).default({ asunto: "Estado de cuenta — {negocio}", cuerpo: "Hola {nombre}:\n\nTe enviamos tu estado de cuenta:\n{detalle}\n\nPodés pagar a: {datos_pago}\nVer el detalle o avisarnos que ya pagaste: {enlace}{pie}" }), historial: z.array(registroSchema), actualizadoEl: fechaSchema });
+
+export function crearEstadoVacio(hoy: string): EstadoCobranza {
+  return {
+    version: 1,
+    datosEjemplo: false,
+    deudores: [],
+    deudas: [],
+    config: configPorDefecto(Number(hoy.slice(0, 4))),
+    plantillas: structuredClone(plantillasPorDefecto),
+    plantillaEstadoCuenta: structuredClone(plantillaEstadoCuentaPorDefecto),
+    historial: [],
+    actualizadoEl: hoy,
+  };
+}
 
 export interface ResultadoLectura { estado: EstadoCobranza | null; aviso?: string }
 export interface ResultadoEscritura { guardado: boolean; aviso?: string }
