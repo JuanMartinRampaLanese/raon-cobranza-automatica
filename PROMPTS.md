@@ -34,6 +34,13 @@ Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y 
 Marcá en SPEC.md los ítems de la Fase 2 que quedaron hechos y escribí en "Registro de avances" qué hiciste, qué decidiste y qué tengo que probar a mano.
 ```
 
+### Correcciones de la revisión de la Fase 2 (antes de la Fase 3)
+```
+Leé AGENTS.md y SPEC.md completos. Implementá SOLO los ítems de "Correcciones de la revisión de la Fase 2 (2026-11-24)" en SPEC.md. La sección 9 (Diseño) es obligatoria: respetá la paleta y la regla de atraso tal como están escritas.
+Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y npm run build. Revisá cada pantalla a 1440 px y a 390 px.
+Marcá en SPEC.md los ítems que quedaron hechos y escribí en "Registro de avances" qué hiciste, qué decidiste y qué tengo que probar a mano.
+```
+
 ### Fase 3 — Cuentas, mail real y envío diario
 ```
 Leé AGENTS.md y SPEC.md completos. Implementá SOLO la Fase 3 de SPEC.md.

@@ -1,14 +1,25 @@
+"use client";
+
+import { ArrowRight, CalendarCheck, CircleDollarSign, FileSpreadsheet, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useCobranza } from "@/components/app/proveedor-cobranza";
+
 export default function Inicio() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-3xl items-center px-6">
-      <div>
-        <p className="text-sm font-medium uppercase tracking-widest text-neutral-500">RAON</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight">Cobranza automática</h1>
-        <p className="mt-4 max-w-xl text-lg leading-8 text-neutral-600">
-          Núcleo de cálculo, importación y simulación listo. La aplicación web se incorpora en la
-          próxima fase.
-        </p>
-      </div>
+  const router = useRouter();
+  const { cargarEjemplo, requiereConfirmarReemplazo } = useCobranza();
+  useEffect(() => { document.querySelector<HTMLElement>('[data-moment="letters-assemble"]')?.setAttribute("data-moment-mounted", ""); }, []);
+  function probar() {
+    if (requiereConfirmarReemplazo && !window.confirm("¿Querés reemplazar los datos guardados por los datos de ejemplo?")) return;
+    cargarEjemplo(); router.push("/panel");
+  }
+  return <div className="landing">
+    <header className="landing-nav nav"><div className="wrap"><span className="marca">RAON</span><button className="boton secundario" onClick={probar}>Abrir demo</button></div></header>
+    <main className="landing">
+      <section className="hero hero--split" data-enter><div className="wrap"><div className="hero-text hero-wrap"><div className="hero-copy"><p className="eyebrow">Software para negocios chicos</p><h1>Cobranza para pymes.<br /><span>Sin perseguir a nadie.</span></h1><p className="bajada">Importá tus cuentas, revisá qué corresponde hoy y enviá cada recordatorio con contexto. Todo queda visible y bajo tu control.</p><button className="boton primario" onClick={probar}>Probar con datos de ejemplo <ArrowRight size={18} /></button><p className="microcopy">No requiere cuenta · no envía mensajes reales</p></div>
+        <div className="hero-collage mock" data-ui role="img" aria-label="Vista previa del panel de cobranza"><div className="preview-card principal"><div className="preview-cabecera"><span>Por cobrar</span><CircleDollarSign /></div><strong>$ 2.610.000</strong><div className="mini-barras"><i /><i /><i /><i /><i /></div><button className="boton secundario" onClick={probar}>Ver cuentas</button></div><div className="mock-estado"><CalendarCheck /><span>8 avisos listos</span><ShieldCheck /><span>Confirmación manual</span></div></div></div></div></section>
+      <section className="pasos" data-moment="letters-assemble"><div className="wrap"><p className="eyebrow">De planilla a seguimiento</p><h2 className="mo-la__type">El circuito de cobranza, todos los días.</h2><div className="pasos-grid" data-ui><article><FileSpreadsheet /><span>01</span><h3>Importá la planilla</h3><p>Subí tu CSV o Excel y corregí filas antes de guardar.</p></article><article><CalendarCheck /><span>02</span><h3>Revisá los avisos</h3><p>El motor ordena vencimientos y prepara el mensaje correcto.</p></article><article><CircleDollarSign /><span>03</span><h3>Registrá la cobranza</h3><p>Marcá pagos y envíos para conservar el historial.</p></article></div><button className="boton primario" onClick={probar}>Probar el circuito <ArrowRight size={18} /></button></div></section>
     </main>
-  );
+    <footer className="landing-footer closing"><div className="wrap"><p>Menos seguimiento manual.<br /><span>Más claridad para cobrar.</span></p><button className="boton secundario inverso" onClick={probar}>Ver la demo <ArrowRight size={18} /></button></div></footer>
+  </div>;
 }

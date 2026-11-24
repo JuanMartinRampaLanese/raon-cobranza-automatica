@@ -57,6 +57,19 @@ describe("plantillas", () => {
     expect(salida.html).toContain("<p>");
   });
 
+  it("trata un enlace vacío como ausente", () => {
+    const salida = renderizarPlantilla({
+      etapa: "vencido",
+      deudor,
+      deudas: [deuda("x", 10000)],
+      negocio: "RAON",
+      datosPago: "Cuenta",
+      hoy: "2026-11-20",
+      enlace: "",
+    });
+    expect(salida.cuerpo).not.toContain("avisanos acá:");
+  });
+
   it("usa un marcador para omitir cualquier línea editada que contenga el enlace", () => {
     const plantillas: Plantillas = {
       ...plantillasPorDefecto,

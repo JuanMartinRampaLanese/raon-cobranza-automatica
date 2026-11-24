@@ -92,3 +92,72 @@
 - [x] `npm test`.
 - [x] `npm run build`.
 - [x] Marcar la revisión en `SPEC.md` y registrar decisiones y pruebas manuales.
+
+# Fase 2 — Lista de trabajo
+
+## Tarea 10: Pendientes de Fase 1
+
+- [x] Tratar `enlace: ""` como enlace ausente y probarlo.
+- [x] Rechazar archivos mayores a 5 MB con un mensaje claro y probarlo.
+
+## Tarea 11: Almacén local y datos de ejemplo
+
+- [x] Crear interfaz de almacén, esquema Zod y persistencia versionada segura.
+- [x] Mantener un fallback en memoria y recortar el historial a 3000 entradas.
+- [x] Generar datos válidos y relativos a hoy que cubran los casos de la SPEC.
+- [x] Probar lectura inválida, fallo de escritura y datos de ejemplo.
+
+## Tarea 12: Lógica de panel y reimportación
+
+- [x] Calcular métricas, tramos y filtros.
+- [x] Reimportar por id preservando etapas, pagos, estados protegidos y pausas.
+- [x] Probar métricas, filtros y reimportación.
+
+## Punto de control: núcleo local
+
+- [x] Tests focalizados aprobados.
+- [x] Typecheck aprobado.
+
+## Tarea 13: Simulación y modo manual
+
+- [x] Simular día por día sin mutar el estado, con límite de 366 días.
+- [x] Marcar mensajes como enviados y registrar historial `marcado`.
+- [x] Generar estado de cuenta sin cambiar `ultimaEtapa`.
+- [x] Probar las tres rutas.
+
+## Tarea 14: Sistema visual y landing
+
+- [x] Implementar shell responsive, banner demo y navegación accesible.
+- [x] Implementar la landing con UI real y botón de datos de ejemplo.
+- [x] Aplicar identidad RAON, movimiento reducido y objetivos táctiles.
+
+## Tarea 15: Panel
+
+- [x] Mostrar KPIs, regla de atraso, filtros y tabla responsive.
+- [x] Implementar marcar pagada, pausar/reanudar, editar y borrar con confirmaciones nativas.
+- [x] Mostrar historial y “Enviar estado de cuenta ahora”.
+
+## Tarea 16: Importar y envíos
+
+- [x] Importar CSV/XLSX, mostrar reporte, confirmar y descargar modelo.
+- [x] Mostrar envíos de hoy, siguiente día hábil y simulación de fecha.
+- [x] Implementar copiar, mailto/WhatsApp y “Marcar como enviados”.
+
+## Tarea 17: Configuración
+
+- [x] Editar negocio, pago, dueño, etapas, alerta, feriados y canales.
+- [x] Editar plantillas con vista previa.
+
+## Punto de control: interfaz completa
+
+- [ ] Flujos manuales revisados en escritorio, tablet y móvil.
+- [x] Compuerta visual ejecutada (3 rondas; 8 observaciones abiertas documentadas).
+
+## Tarea 18: Documentación y entrega
+
+- [x] Agregar instrucciones de deploy en Vercel al README.
+- [x] Marcar la Fase 2 y escribir el Registro de avances en SPEC.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.

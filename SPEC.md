@@ -346,19 +346,44 @@ En español, con este orden:
 - [x] Motor: `gracias` solo si hubo avisos previos (regla 3) y orden sin `localeCompare` (regla 9). En `test-data`, `caso-24` (pagada sin avisos) ya no genera nada: cambiarle el concepto a "Pagada sin avisos previos" y actualizar `esperado-2026-11-20.json` a mano
 - [x] Plantillas: textos nuevos de `aviso2` y `aviso3`, quitar la línea del enlace con un marcador (funciona con plantillas editadas), pie obligatorio y reemplazo en una sola pasada (sección 7)
 - [x] Tests de cada corrección y `n8n/codigo-nodo.js` regenerado con `npm run build:n8n`
+- [x] Plantillas: un enlace vacío o compuesto solo por espacios se trata como ausente, sin dejar la línea introductoria colgando
+- [x] Importar: los archivos de más de 5 MB se rechazan antes de parsear con un mensaje claro
 
 ### Fase 2 — App web en modo demo (sin backend)
-- [ ] Landing con botón de demo
-- [ ] `/panel` con tarjetas, tramos y tabla con acciones
-- [ ] `/importar` con reporte y planilla modelo
-- [ ] `/envios` con envíos de hoy y simular fecha
-- [ ] `/configuracion` con editor de plantillas y vista previa
-- [ ] Almacén local en `localStorage` y datos de ejemplo relativos a hoy (sección 10)
-- [ ] Reimportar sin perder etapas, pagos ni pausas (sección 8)
-- [ ] Modo manual: copiar, abrir en mail o WhatsApp y "Marcar como enviados" (sección 9)
-- [ ] "Enviar estado de cuenta ahora" con la plantilla de la sección 7
-- [ ] Tests de la lógica nueva: métricas y tramos del panel, filtros, reimportación, simulación de varios días, almacén local con un `localStorage` falso y datos de ejemplo válidos
-- [ ] Instrucciones de deploy en Vercel en el README
+- [x] Landing con botón de demo
+- [x] `/panel` con tarjetas, tramos y tabla con acciones
+- [x] `/importar` con reporte y planilla modelo
+- [x] `/envios` con envíos de hoy y simular fecha
+- [x] `/configuracion` con editor de plantillas y vista previa
+- [x] Almacén local en `localStorage` y datos de ejemplo relativos a hoy (sección 10)
+- [x] Reimportar sin perder etapas, pagos ni pausas (sección 8)
+- [x] Modo manual: copiar, abrir en mail o WhatsApp y "Marcar como enviados" (sección 9)
+- [x] "Enviar estado de cuenta ahora" con la plantilla de la sección 7
+- [x] Tests de la lógica nueva: métricas y tramos del panel, filtros, reimportación, simulación de varios días, almacén local con un `localStorage` falso y datos de ejemplo válidos
+- [x] Instrucciones de deploy en Vercel en el README
+
+#### Correcciones de la revisión de la Fase 2 (2026-11-24)
+Funcionalidad:
+- [ ] `hoy` con `hoyEnMontevideo()` de `lib/fechas`, no con `toLocaleDateString` (AGENTS.md, regla 5).
+- [ ] Modo demo solo si `NEXT_PUBLIC_DEMO_MODE === "true"` (hoy está al revés: sin la variable queda en demo). Fuera de demo y sin datos guardados, arrancar con datos vacíos y `configPorDefecto`, y que `/importar` deje importar (hoy "Confirmar importación" queda deshabilitado si no hay estado).
+- [ ] Guardar en el estado si los datos son los de ejemplo. Si lo son, al importar ofrecer "Reemplazar los datos de ejemplo" para no mezclar datos inventados con reales. "Probar con datos de ejemplo" pide confirmación solo si hay datos propios.
+- [ ] "Marcar como enviados" solo para la fecha de hoy y si hoy es día hábil. En una fecha simulada, la lista es solo vista previa (hoy se puede marcar una simulación futura y las deudas saltan etapas sin pasar por los días del medio).
+- [ ] Montos y fechas cargados a mano validados con `normalizarMonto` y `esFechaISO` (hoy, al editar, "8.500" se guarda como $ 8,50, y una fecha de pago como 2026-13-45 pasa la validación y rompe el panel en cada carga). El esquema Zod del almacén valida con `esFechaISO` `vencimiento`, `pagadaEl`, `fechaUltimaEtapa` y `feriados`, y la configuración con las reglas de la sección 10 (etapas en orden, al menos un día hábil, email válido). Nada inválido se guarda: el error se muestra en el formulario.
+- [ ] Diálogos con `<dialog>` nativo en lugar de `window.prompt`, `confirm` y `alert` (sección 9): marcar pagada (con fecha), editar deuda (concepto, monto, moneda, vencimiento, email, teléfono y consentimiento de WhatsApp) y confirmar borrar o reemplazar.
+- [ ] "Pausar" y "Reanudar" actúan sobre la deuda (`pausada` ↔ `pendiente`); pausar o reanudar al deudor queda como acción aparte en su detalle. Hoy una deuda importada como `pausada` no se puede reanudar.
+- [ ] `/envios`: si no hay ningún día hábil configurado, mostrar el error en vez de romper la página (`siguienteDiaHabil` tira una excepción durante el render). Listar las advertencias (quién quedó sin canal y por qué), no solo contarlas. "Copiar" muestra "Copiado" y maneja el error. "Enviar ahora" queda deshabilitado siempre en esta fase, con el texto "Disponible con cuenta" (fuera de demo hoy está habilitado y no hace nada).
+- [ ] `/configuracion`: los cambios se guardan con "Guardar cambios", validando antes (hoy cada tecla se guarda sola y el botón no hace nada). Si hay cambios sin guardar, avisarlo. Días hábiles con casillas de lunes a domingo, no con un `select` múltiple. El recordatorio previo se carga como "días antes del vencimiento" (número positivo).
+- [ ] "Enviar estado de cuenta ahora" abre un diálogo con el mensaje, "Copiar", "Abrir en el mail" o "Abrir en WhatsApp" (fuera de demo) y "Marcar como enviado"; recién ahí se registra en el historial.
+- [ ] `sumarDias` pasa a `lib/fechas` (hoy `lib/simulacion` lo importa de `lib/datos-ejemplo`).
+
+Presentación:
+- [ ] Identidad RAON de la sección 9: azul tinta `#14213D`, azul de acción `#2347C5`, plateado `#C9CED6`, fondo `#F7F8FA` (hoy es verde sobre crema). Verde, ámbar y rojo ladrillo solo para estados de atraso. Sacar las etiquetas en MAYÚSCULAS que van arriba de cada título (`eyebrow`) y el "·" como separador del banner de demo.
+- [ ] Regla de atraso del panel como pide la sección 9, en lugar de las cinco tarjetas iguales: una sola barra horizontal con los tramos proporcionales a la cantidad de deudas, el monto debajo de cada tramo y las marcas de la secuencia tomadas de la configuración (−3, 1, 7, 15, 30). Hacer clic en un tramo filtra la tabla.
+- [ ] Nombres legibles en panel, envíos e historial: etapas "Recordatorio previo", "Aviso de vencido", "Segundo aviso", "Tercer aviso", "Alerta al dueño", "Agradecimiento" y "Estado de cuenta"; estados "Pendiente", "Pagada", "Pausada", "Pago informado". Fechas `dd/mm/aaaa`, columna "Atraso" en días, y el tramo "Al día" sin "días" repetido (hoy dice "Al día días").
+- [ ] En el celular la página no tiene scroll horizontal (hoy mide 647 px en una pantalla de 390): la tabla scrollea dentro de su contenedor o pasa a filas apiladas. Probarlo a 390 px.
+- [ ] La barra lateral ocupa toda la altura de la página (hoy el fondo se corta a los 900 px).
+- [ ] Landing: el hero muestra la secuencia real (la regla de atraso o un mensaje de ejemplo) en vez de un número grande inventado y barras decorativas, y el segundo renglón del título no va en otro color.
+- [ ] Tests nuevos: validación de config y de montos y fechas manuales, "Marcar como enviados" bloqueado en fechas simuladas, modo demo según la variable, importar sin estado previo y reemplazar datos de ejemplo.
 
 ### Fase 3 — Cuentas, envíos reales por mail y envío diario
 - [ ] Migraciones con todas las tablas, índice único parcial de `envios` y RLS
@@ -402,3 +427,8 @@ En español, con este orden:
 - Hecho: el workflow n8n ahora manda texto plano sin atribución y actualiza la hoja con los valores del nodo `Calcular avisos`; la guía explica el fallo completo ante una fila inválida y recomienda un *Error Workflow*. El importador recibe `Uint8Array`, carga Papa Parse y ExcelJS dinámicamente, deja `fs` en un adaptador exclusivo de CLI y agrega Windows-1252, teléfonos uruguayos de 8 dígitos, montos con ambos separadores, estado `pagado` y el mensaje específico para `.xls`. El motor agradece solo si hubo avisos previos y ordena por código de carácter; `caso-24` y el resultado esperado se corrigieron a mano. Las plantillas usan los textos revisados, un marcador interno para omitir cualquier línea con enlace, pie obligatorio y reemplazo de una sola pasada. Se regeneró `n8n/codigo-nodo.js`; pasan lint, typecheck, 38 tests y build.
 - Decisiones: se centralizó la comparación determinística para que importador, plantillas, motor y bundle n8n compartan el mismo orden sin locale; un CSV se intenta decodificar como UTF-8 estricto y solo si falla se usa Windows-1252; una fila inválida aborta todo el lote antes de Gmail para evitar envíos parciales; el pie se renderiza por separado y se agrega al final si una plantilla editada quitó `{pie}`, sin volver a interpretar llaves que vengan en datos del cliente.
 - Probar a mano: importar `n8n/workflow.json` en una instancia real y confirmar que Gmail quede en **Text**, sin *Append n8n Attribution*, y que Google Sheets actualice `id`, `ultimo_aviso` y `fecha_ultimo_aviso` desde `Calcular avisos`; provocar una fila inválida y verificar el *Error Workflow* sin envíos parciales; subir CSV inventados guardados por Excel en Windows-1252 y con teléfonos de 8 dígitos, además de un `.xls`, un `.csv` y un `.xlsx`; editar una plantilla para mover `{enlace}` a una frase propia y quitar `{pie}`, y comprobar que sin enlace desaparezca esa línea y que el pie se agregue una sola vez; ejecutar la simulación del 20/11/2026 y revisar los 16 mensajes.
+
+### Fase 2 — 2026-11-24
+- Hecho: se implementó la landing responsive y el shell de aplicación; `/panel` muestra cinco métricas, tramos, filtros, acciones por deuda, historial y estado de cuenta; `/importar` procesa CSV/XLSX, informa errores y ofrece un modelo; `/envios` muestra el día correspondiente, simula hasta 366 días, copia mensajes y registra el lote; `/configuracion` edita negocio, calendario, etapas, canales y todas las plantillas con vista previa. El estado se valida con Zod y se guarda en `localStorage` con fallback en memoria, historial limitado a 3000 entradas y datos demo relativos a hoy. Se agregaron tests de métricas, filtros, fusión, simulación, almacenamiento, datos demo, enlace vacío y límite de 5 MB, además de instrucciones para Vercel.
+- Decisiones: en modo demo no se abren clientes externos ni se habilita el envío real; el modo manual sí registra lo marcado en el historial. Una reimportación conserva el `deudorId` interno además de pagos, etapas y pausas, para no duplicar personas cuando el identificador calculado del archivo difiere. Los estados de cuenta tienen plantilla propia editable, se registran como `estado_cuenta` y no avanzan `ultimaEtapa`. El esquema v1 acepta datos guardados antes de esa plantilla y los migra con el texto por defecto. La revisión visual automatizada se ejecutó en tres rondas a 1440 y 390 px; terminó con ocho observaciones estrictas abiertas de composición/marcado de la landing, sin errores funcionales.
+- Probar a mano: reemplazar datos existentes por la demo y comprobar la confirmación; recargar y verificar persistencia; recorrer filtros y todas las acciones del panel; editar y borrar usando solo datos inventados; importar el modelo, un CSV con errores, un XLSX y un archivo mayor a 5 MB; reimportar la misma deuda pagada/pausada y confirmar que no reinicie su secuencia; simular un fin de semana y una fecha varios días adelante, copiar mensajes y marcarlos; fuera del modo demo, probar `mailto:` y WhatsApp solo con consentimiento; editar plantillas —incluido estado de cuenta— y revisar la vista previa; validar navegación y tablas en un teléfono real.

@@ -49,6 +49,12 @@ describe("importación", () => {
     );
   });
 
+  it("rechaza archivos mayores a 5 MB", async () => {
+    await expect(importarBytes(new Uint8Array(5 * 1024 * 1024 + 1), ".csv")).rejects.toThrow(
+      "El archivo supera el límite de 5 MB",
+    );
+  });
+
   it("mantiene la lectura de bytes portable y las dependencias dinámicas", async () => {
     const codigo = await readFile("lib/importar/archivo.ts", "utf8");
     expect(codigo).not.toContain("node:fs");

@@ -44,6 +44,11 @@ export const plantillasPorDefecto: Plantillas = {
   },
 };
 
+export const plantillaEstadoCuentaPorDefecto = {
+  asunto: "Estado de cuenta — {negocio}",
+  cuerpo: "Hola {nombre}:\n\nTe enviamos tu estado de cuenta:\n{detalle}\n\nPodés pagar a: {datos_pago}\nVer el detalle o avisarnos que ya pagaste: {enlace}{pie}",
+};
+
 interface DatosRender {
   etapa: Etapa;
   deudor: Deudor;
@@ -65,6 +70,7 @@ export interface PlantillaRenderizada {
 
 export function renderizarPlantilla(datos: DatosRender): PlantillaRenderizada {
   const plantilla = (datos.plantillas ?? plantillasPorDefecto)[datos.etapa];
+  const enlace = datos.enlace?.trim() || undefined;
   const dias = Math.max(...datos.deudas.map((deuda) => diferenciaDias(datos.hoy, deuda.vencimiento)));
   const requierePie = datos.etapa !== "gracias" && datos.etapa !== "humano";
   const pie = requierePie ? reemplazar(PIE, { negocio: datos.negocio }) : "";
@@ -74,7 +80,7 @@ export function renderizarPlantilla(datos: DatosRender): PlantillaRenderizada {
     detalle: detalleDeudas(datos.deudas),
     dias: String(dias),
     datos_pago: datos.datosPago,
-    enlace: datos.enlace ?? MARCADOR_ENLACE_OMITIDO,
+    enlace: enlace ?? MARCADOR_ENLACE_OMITIDO,
     telefono: datos.deudor.telefono ?? "Sin teléfono",
     email: datos.deudor.email ?? "Sin email",
     pie,
@@ -82,10 +88,10 @@ export function renderizarPlantilla(datos: DatosRender): PlantillaRenderizada {
 
   let asunto = reemplazar(plantilla.asunto, {
     ...variables,
-    enlace: datos.enlace ?? "",
+    enlace: enlace ?? "",
   });
   let cuerpo = reemplazar(plantilla.cuerpo, variables);
-  if (!datos.enlace) cuerpo = quitarLineasConMarcador(cuerpo, MARCADOR_ENLACE_OMITIDO);
+  if (!enlace) cuerpo = quitarLineasConMarcador(cuerpo, MARCADOR_ENLACE_OMITIDO);
   if (requierePie && !plantilla.cuerpo.includes("{pie}")) cuerpo += pie;
   asunto = limpiarEspacios(asunto);
   cuerpo = limpiarEspacios(cuerpo);
@@ -97,6 +103,18 @@ export function renderizarPlantilla(datos: DatosRender): PlantillaRenderizada {
     detalleWhatsapp: detalleWhatsapp(datos.deudas),
     plantillaWhatsapp: plantilla.whatsapp,
   };
+}
+
+export function renderizarEstadoCuenta(datos: Omit<DatosRender, "etapa" | "plantillas"> & { plantilla?: { asunto: string; cuerpo: string } }): Pick<PlantillaRenderizada, "asunto" | "cuerpo" | "html"> {
+  const plantilla = datos.plantilla ?? plantillaEstadoCuentaPorDefecto;
+  const enlace = datos.enlace?.trim() || undefined;
+  const pie = reemplazar(PIE, { negocio: datos.negocio });
+  const variables = { nombre: datos.deudor.nombre, negocio: datos.negocio, detalle: detalleDeudas(datos.deudas), datos_pago: datos.datosPago, enlace: enlace ?? MARCADOR_ENLACE_OMITIDO, pie };
+  const asunto = limpiarEspacios(reemplazar(plantilla.asunto, { ...variables, enlace: enlace ?? "" }));
+  let cuerpo = reemplazar(plantilla.cuerpo, variables);
+  if (!enlace) cuerpo = quitarLineasConMarcador(cuerpo, MARCADOR_ENLACE_OMITIDO);
+  cuerpo = limpiarEspacios(cuerpo);
+  return { asunto, cuerpo, html: textoAHtml(cuerpo) };
 }
 
 export function formatearMonto(centavos: number, moneda: Moneda): string {

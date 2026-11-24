@@ -2,10 +2,15 @@ import type ExcelJSTipos from "exceljs";
 
 import { importarFilas, type ReporteImportacion } from "@/lib/importar";
 
+const LIMITE_ARCHIVO_BYTES = 5 * 1024 * 1024;
+
 export async function importarBytes(
   contenido: Uint8Array,
   extension: string,
 ): Promise<ReporteImportacion> {
+  if (contenido.byteLength > LIMITE_ARCHIVO_BYTES) {
+    throw new Error("El archivo supera el límite de 5 MB");
+  }
   const tipo = extension.toLowerCase();
   if (tipo === ".xls") {
     throw new Error("Guardalo como .xlsx o .csv y volvé a subirlo");

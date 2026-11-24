@@ -2,7 +2,7 @@
 
 Recordatorios de cobro automáticos por mail y WhatsApp: cobrá antes sin perseguir a nadie.
 
-> Estado: Fase 1. Incluye el motor puro, importación, plantillas, simulador por consola y versión para n8n. Todavía no envía mensajes reales.
+> Estado: Fase 2. Incluye app web responsive en modo demo, panel, importación, simulación y configuración local. Todavía no envía mensajes reales.
 
 ## Requisitos
 
@@ -22,6 +22,17 @@ Para levantar la base Next.js:
 ```bash
 npm run dev
 ```
+
+Abrí `http://localhost:3000` y usá **Probar con datos de ejemplo**. La app guarda todo en el `localStorage` del navegador con la clave `raon-cobranza:v1`; no sube los datos a un servidor.
+
+## Deploy en Vercel
+
+1. Subí el repositorio a GitHub, GitLab o Bitbucket e importalo desde **New Project** en Vercel.
+2. Usá el preset **Next.js**, Node.js 22, `npm run build` como comando de build y dejá que Vercel detecte el directorio de salida.
+3. Para conservar el modo seguro de esta fase, configurá `NEXT_PUBLIC_DEMO_MODE=true` (también es el valor efectivo si la variable no existe).
+4. Desplegá y comprobá la landing, `/panel`, `/importar`, `/envios` y `/configuracion`.
+
+El deploy de Fase 2 sigue siendo completamente local: cada navegador tiene sus propios datos y no hay cuentas, base remota, cron ni envíos reales. Esas capacidades pertenecen a la Fase 3.
 
 ## Simulación
 

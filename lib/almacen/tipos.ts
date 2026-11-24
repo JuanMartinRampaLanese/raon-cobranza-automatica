@@ -1,0 +1,27 @@
+import type { Canal, ConfigCobranza, Deuda, Deudor, Etapa, Plantillas } from "@/lib/dominio";
+
+export type EtapaHistorial = Etapa | "estado_cuenta";
+
+export interface RegistroEnvio {
+  id: string;
+  deudorId: string;
+  deudaIds: string[];
+  etapa: EtapaHistorial;
+  canal: Canal;
+  para: string;
+  asunto?: string;
+  cuerpo: string;
+  estado: "marcado";
+  creadoEl: string;
+}
+
+export interface EstadoCobranza {
+  version: 1;
+  deudores: Deudor[];
+  deudas: Deuda[];
+  config: ConfigCobranza;
+  plantillas: Plantillas;
+  plantillaEstadoCuenta: { asunto: string; cuerpo: string };
+  historial: RegistroEnvio[];
+  actualizadoEl: string;
+}
