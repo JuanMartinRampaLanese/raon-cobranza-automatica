@@ -57,3 +57,38 @@
 - [x] `npm test`.
 - [x] `npm run build`.
 - [x] SPEC y registro de avances actualizados.
+
+## Correcciones de la revisión — 2026-11-24
+
+### Tarea 6: Workflow n8n
+
+- [x] Actualizar la hoja con los valores de **Calcular avisos**.
+- [x] Configurar Gmail como texto plano y sin atribución de n8n.
+- [x] Documentar errores de filas y *Error Workflow*; agregar pruebas.
+
+### Tarea 7: Importación portable
+
+- [x] Soportar teléfonos uruguayos de 8 dígitos, Windows-1252, separadores mixtos, `pagado` y error claro para `.xls`.
+- [x] Recibir `Uint8Array`, cargar ExcelJS/Papa Parse dinámicamente y aislar `node:fs` en la CLI.
+- [x] Cubrir cada corrección con pruebas.
+
+### Tarea 8: Motor y fixtures
+
+- [x] Agradecer solo si hubo un aviso previo.
+- [x] Ordenar por código de carácter sin `localeCompare`.
+- [x] Actualizar a mano `caso-24` y el resultado esperado; agregar pruebas.
+
+### Tarea 9: Plantillas
+
+- [x] Aplicar los textos corregidos de `aviso2` y `aviso3`.
+- [x] Quitar líneas de enlace mediante marcador interno, exigir el pie y reemplazar variables una sola vez.
+- [x] Cubrir cada corrección con pruebas.
+
+### Punto de control: revisión completa
+
+- [x] Regenerar `n8n/codigo-nodo.js`.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.
+- [x] Marcar la revisión en `SPEC.md` y registrar decisiones y pruebas manuales.

@@ -8,6 +8,7 @@ import type {
   Plantillas,
 } from "@/lib/dominio";
 import { esDiaHabil, diferenciaDias, esFechaISO } from "@/lib/fechas";
+import { compararTexto } from "@/lib/orden";
 import { renderizarPlantilla } from "@/lib/plantillas";
 
 interface EntradaMotor {
@@ -56,7 +57,7 @@ export function calcularEnvios(entrada: EntradaMotor): SalidaMotor {
   const advertencias: Advertencia[] = [];
   const candidatos: Candidato[] = [];
 
-  for (const deuda of entrada.deudas.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+  for (const deuda of entrada.deudas.slice().sort((a, b) => compararTexto(a.id, b.id))) {
     const deudor = deudores.get(deuda.deudorId);
     if (!deudor) {
       advertencias.push({ deudaId: deuda.id, motivo: "Deudor inexistente" });
@@ -147,12 +148,12 @@ export function calcularEnvios(entrada: EntradaMotor): SalidaMotor {
 
   return {
     envios: envios.sort(compararEnvios),
-    actualizaciones: [...actualizaciones.values()].sort((a, b) => a.deudaId.localeCompare(b.deudaId)),
+    actualizaciones: [...actualizaciones.values()].sort((a, b) => compararTexto(a.deudaId, b.deudaId)),
     advertencias: advertencias.sort(
       (a, b) =>
-        (a.deudorId ?? "").localeCompare(b.deudorId ?? "") ||
-        (a.deudaId ?? "").localeCompare(b.deudaId ?? "") ||
-        a.motivo.localeCompare(b.motivo),
+        compararTexto(a.deudorId ?? "", b.deudorId ?? "") ||
+        compararTexto(a.deudaId ?? "", b.deudaId ?? "") ||
+        compararTexto(a.motivo, b.motivo),
     ),
   };
 }
@@ -163,7 +164,9 @@ function siguienteEtapa(
   config: ConfigCobranza,
   hoy: string,
 ): Etapa | null {
-  if (deuda.estado === "pagada") return deuda.ultimaEtapa === "gracias" ? null : "gracias";
+  if (deuda.estado === "pagada") {
+    return deuda.ultimaEtapa && deuda.ultimaEtapa !== "gracias" ? "gracias" : null;
+  }
   if (deuda.estado === "pausada" || deuda.estado === "pago_informado" || deudor.pausado) return null;
   if (deuda.estado !== "pendiente") return null;
 
@@ -186,11 +189,11 @@ function agruparCandidatos(candidatos: Candidato[], agrupar: boolean): Candidato
     grupos.set(clave, [...(grupos.get(clave) ?? []), candidato]);
   }
   return [...grupos.values()].sort((a, b) => {
-    const porDeudor = a[0].deudor.id.localeCompare(b[0].deudor.id);
+    const porDeudor = compararTexto(a[0].deudor.id, b[0].deudor.id);
     if (porDeudor) return porDeudor;
     const etapaA = Math.max(...a.map((item) => orden[item.etapa]));
     const etapaB = Math.max(...b.map((item) => orden[item.etapa]));
-    return etapaA - etapaB || a[0].deuda.id.localeCompare(b[0].deuda.id);
+    return etapaA - etapaB || compararTexto(a[0].deuda.id, b[0].deuda.id);
   });
 }
 
@@ -210,9 +213,9 @@ function canalesPosibles(etapa: Etapa, deudor: Deudor, config: ConfigCobranza): 
 
 function compararEnvios(a: Envio, b: Envio): number {
   return (
-    a.deudorId.localeCompare(b.deudorId) ||
+    compararTexto(a.deudorId, b.deudorId) ||
     orden[a.etapa] - orden[b.etapa] ||
-    a.canal.localeCompare(b.canal) ||
-    a.deudaIds.join(",").localeCompare(b.deudaIds.join(","))
+    compararTexto(a.canal, b.canal) ||
+    compararTexto(a.deudaIds.join(","), b.deudaIds.join(","))
   );
 }

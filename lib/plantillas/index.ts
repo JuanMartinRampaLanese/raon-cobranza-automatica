@@ -1,7 +1,9 @@
 import type { Deuda, Deudor, Etapa, Moneda, Plantillas } from "@/lib/dominio";
 import { diferenciaDias } from "@/lib/fechas";
+import { compararTexto } from "@/lib/orden";
 
 const PIE = "\n\nSi ya pagaste, ignorá este mensaje.\n\nSaludos,\n{negocio}";
+const MARCADOR_ENLACE_OMITIDO = "\uE000ENLACE_OMITIDO_RAON\uE001";
 
 export const plantillasPorDefecto: Plantillas = {
   previo: {
@@ -19,13 +21,13 @@ export const plantillasPorDefecto: Plantillas = {
   aviso2: {
     asunto: "Pago pendiente — {negocio}",
     cuerpo:
-      "Hola {nombre}:\n\nSeguimos teniendo pendiente {detalle}.\n\n¿Tuviste algún problema con el pago? Respondé este mensaje o avisanos acá: {enlace}{pie}",
+      "Hola {nombre}:\n\nSeguimos teniendo pendiente {detalle}.\n\n¿Tuviste algún problema con el pago? Respondé este mensaje.\nTambién podés avisarnos acá: {enlace}{pie}",
     whatsapp: "cobranza_aviso2",
   },
   aviso3: {
     asunto: "Pago pendiente hace {dias} días — {negocio}",
     cuerpo:
-      "Hola {nombre}:\n\nTenemos pendiente {detalle}, con {dias} días de atraso.\n\nTe pedimos regularizarlo esta semana o coordinar una fecha acá: {enlace}\n\nPodés pagar a: {datos_pago}{pie}",
+      "Hola {nombre}:\n\nTenemos pendiente {detalle}, con {dias} días de atraso.\n\nTe pedimos regularizarlo esta semana.\nSi necesitás coordinar una fecha, avisanos acá: {enlace}\n\nPodés pagar a: {datos_pago}{pie}",
     whatsapp: "cobranza_aviso3",
   },
   gracias: {
@@ -64,21 +66,27 @@ export interface PlantillaRenderizada {
 export function renderizarPlantilla(datos: DatosRender): PlantillaRenderizada {
   const plantilla = (datos.plantillas ?? plantillasPorDefecto)[datos.etapa];
   const dias = Math.max(...datos.deudas.map((deuda) => diferenciaDias(datos.hoy, deuda.vencimiento)));
+  const requierePie = datos.etapa !== "gracias" && datos.etapa !== "humano";
+  const pie = requierePie ? reemplazar(PIE, { negocio: datos.negocio }) : "";
   const variables: Record<string, string> = {
     nombre: datos.deudor.nombre,
     negocio: datos.negocio,
     detalle: detalleDeudas(datos.deudas),
     dias: String(dias),
     datos_pago: datos.datosPago,
-    enlace: datos.enlace ?? "",
+    enlace: datos.enlace ?? MARCADOR_ENLACE_OMITIDO,
     telefono: datos.deudor.telefono ?? "Sin teléfono",
     email: datos.deudor.email ?? "Sin email",
-    pie: datos.etapa === "gracias" || datos.etapa === "humano" ? "" : PIE,
+    pie,
   };
 
-  let asunto = reemplazar(plantilla.asunto, variables);
+  let asunto = reemplazar(plantilla.asunto, {
+    ...variables,
+    enlace: datos.enlace ?? "",
+  });
   let cuerpo = reemplazar(plantilla.cuerpo, variables);
-  if (!datos.enlace) cuerpo = limpiarLineaDeEnlace(cuerpo);
+  if (!datos.enlace) cuerpo = quitarLineasConMarcador(cuerpo, MARCADOR_ENLACE_OMITIDO);
+  if (requierePie && !plantilla.cuerpo.includes("{pie}")) cuerpo += pie;
   asunto = limpiarEspacios(asunto);
   cuerpo = limpiarEspacios(cuerpo);
 
@@ -110,7 +118,7 @@ export function detalleDeudas(deudas: Deuda[]): string {
   if (deudas.length === 1) return detalleSimple(deudas[0]);
   const lineas = deudas
     .slice()
-    .sort((a, b) => a.vencimiento.localeCompare(b.vencimiento) || a.id.localeCompare(b.id))
+    .sort((a, b) => compararTexto(a.vencimiento, b.vencimiento) || compararTexto(a.id, b.id))
     .map((deuda) => `- ${detalleSimple(deuda)}`);
   const totales = totalPorMoneda(deudas)
     .map(([moneda, centavos]) => formatearMonto(centavos, moneda))
@@ -133,21 +141,17 @@ function detalleSimple(deuda: Deuda): string {
 function totalPorMoneda(deudas: Deuda[]): [Moneda, number][] {
   const totales = new Map<Moneda, number>();
   for (const deuda of deudas) totales.set(deuda.moneda, (totales.get(deuda.moneda) ?? 0) + deuda.centavos);
-  return [...totales.entries()].sort(([a], [b]) => a.localeCompare(b));
+  return [...totales.entries()].sort(([a], [b]) => compararTexto(a, b));
 }
 
 function reemplazar(texto: string, variables: Record<string, string>): string {
-  let resultado = texto;
-  for (let repeticion = 0; repeticion < 2; repeticion += 1) {
-    resultado = resultado.replace(/\{([a-z_]+)\}/g, (original, clave: string) => variables[clave] ?? original);
-  }
-  return resultado;
+  return texto.replace(/\{([a-z_]+)\}/g, (original, clave: string) => variables[clave] ?? original);
 }
 
-function limpiarLineaDeEnlace(texto: string): string {
+function quitarLineasConMarcador(texto: string, marcador: string): string {
   return texto
     .split("\n")
-    .filter((linea) => !/avisarnos|avisanos acá|coordinar una fecha acá/.test(linea))
+    .filter((linea) => !linea.includes(marcador))
     .join("\n");
 }
 

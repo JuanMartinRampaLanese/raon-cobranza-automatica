@@ -37,3 +37,23 @@ Construir la base técnica y el núcleo determinístico de cobranza: proyecto Ne
 ## Fuera de alcance
 
 Todo ítem de las Fases 2, 3 y 4.
+
+## Revisión 2026-11-24
+
+### Alcance
+
+Corregir únicamente los cinco ítems listados en `SPEC.md` bajo **Correcciones de la revisión (2026-11-24)** de la Fase 1, con una prueba explícita por comportamiento corregido.
+
+### Orden de implementación
+
+1. Corregir y probar el workflow y la documentación de n8n.
+2. Separar la lectura de bytes de la lectura de disco y completar las normalizaciones del importador.
+3. Corregir el agradecimiento y el orden determinístico del motor; ajustar a mano los fixtures.
+4. Corregir plantillas, marcador de enlace, pie obligatorio y reemplazo de una pasada.
+5. Regenerar `n8n/codigo-nodo.js`, actualizar `SPEC.md` y verificar lint, tipos, tests y build.
+
+### Decisiones
+
+- La comparación determinística será compartida por importador, plantillas y motor para que el bundle n8n tampoco dependa del locale.
+- `lib/importar/archivo.ts` recibirá solo `Uint8Array`; la lectura con `node:fs` quedará aislada en un adaptador exclusivo de CLI.
+- Un error de fila detendrá el nodo **Calcular avisos** antes de Gmail; la guía recomendará configurar un *Error Workflow*.

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { configPorDefecto } from "@/lib/dominio";
 import { esFechaISO } from "@/lib/fechas";
-import { importarArchivo } from "@/lib/importar/archivo";
+import { importarArchivo } from "@/lib/importar/archivo-cli";
 import { calcularEnvios } from "@/lib/motor";
 
 const argumentosSchema = z.object({

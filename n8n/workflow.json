@@ -26,7 +26,7 @@
       "position": [480, 0]
     },
     {
-      "parameters": { "sendTo": "={{ $json.para }}", "subject": "={{ $json.asunto }}", "message": "={{ $json.cuerpo }}" },
+      "parameters": { "sendTo": "={{ $json.para }}", "subject": "={{ $json.asunto }}", "emailType": "text", "message": "={{ $json.cuerpo }}", "options": { "appendAttribution": false } },
       "id": "gmail",
       "name": "Enviar aviso",
       "type": "n8n-nodes-base.gmail",
@@ -34,7 +34,7 @@
       "position": [720, 0]
     },
     {
-      "parameters": { "operation": "update", "documentId": "REEMPLAZAR", "sheetName": "Deudas", "columns": { "mappingMode": "defineBelow", "value": { "id": "={{ $json.id }}", "ultimo_aviso": "={{ $json.etapa }}", "fecha_ultimo_aviso": "={{ $json.fecha }}" }, "matchingColumns": ["id"] } },
+      "parameters": { "operation": "update", "documentId": "REEMPLAZAR", "sheetName": "Deudas", "columns": { "mappingMode": "defineBelow", "value": { "id": "={{ $('Calcular avisos').item.json.id }}", "ultimo_aviso": "={{ $('Calcular avisos').item.json.etapa }}", "fecha_ultimo_aviso": "={{ $('Calcular avisos').item.json.fecha }}" }, "matchingColumns": ["id"] } },
       "id": "actualizar",
       "name": "Actualizar etapa",
       "type": "n8n-nodes-base.googleSheets",

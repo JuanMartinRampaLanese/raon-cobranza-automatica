@@ -104,6 +104,13 @@ var CobranzaRaon = (() => {
     if (!esFechaISO(fecha)) throw new Error(`Fecha inv\xE1lida: ${fecha}`);
   }
 
+  // lib/orden.ts
+  function compararTexto(a, b) {
+    if (a < b) return -1;
+    if (a > b) return 1;
+    return 0;
+  }
+
   // lib/importar/index.ts
   var monedas = /* @__PURE__ */ new Set(["UYU", "USD", "ARS", "EUR"]);
   var sinonimos = {
@@ -183,8 +190,8 @@ var CobranzaRaon = (() => {
       }
     });
     return {
-      deudores: [...deudoresPorClave.values()].sort((a, b) => a.id.localeCompare(b.id)),
-      deudas: [...deudasPorId.values()].sort((a, b) => a.id.localeCompare(b.id)),
+      deudores: [...deudoresPorClave.values()].sort((a, b) => compararTexto(a.id, b.id)),
+      deudas: [...deudasPorId.values()].sort((a, b) => compararTexto(a.id, b.id)),
       filasImportadas,
       errores,
       advertencias
@@ -198,12 +205,18 @@ var CobranzaRaon = (() => {
     if (typeof entrada !== "string" || !entrada.trim()) throw new Error("Falta monto/importe");
     let limpio = entrada.replace(/[^\d,.-]/g, "");
     if (!limpio || limpio === "-") throw new Error("Monto inv\xE1lido");
-    if (limpio.includes(",")) {
-      limpio = limpio.replaceAll(".", "").replace(",", ".");
+    const ultimaComa = limpio.lastIndexOf(",");
+    const ultimoPunto = limpio.lastIndexOf(".");
+    if (ultimaComa >= 0 && ultimoPunto >= 0) {
+      const decimal = ultimaComa > ultimoPunto ? "," : ".";
+      const miles = decimal === "," ? "." : ",";
+      limpio = normalizarSeparadores(limpio.replaceAll(miles, ""), decimal);
     } else {
-      const puntos = limpio.split(".");
-      if (puntos.length > 2 || puntos.length === 2 && puntos[1].length === 3) {
-        limpio = puntos.join("");
+      const separador = ultimaComa >= 0 ? "," : ultimoPunto >= 0 ? "." : null;
+      if (separador) {
+        const partes = limpio.split(separador);
+        const pareceDecimal = partes.at(-1)?.length !== 3;
+        limpio = pareceDecimal ? normalizarSeparadores(limpio, separador) : limpio.replaceAll(separador, "");
       }
     }
     const numero = Number(limpio);
@@ -233,6 +246,7 @@ var CobranzaRaon = (() => {
     let digitos = entrada.replace(/\D/g, "");
     if (digitos.startsWith("00")) digitos = digitos.slice(2);
     if (/^0\d{8}$/.test(digitos)) digitos = `598${digitos.slice(1)}`;
+    if (!tieneMas && /^\d{8}$/.test(digitos)) digitos = `598${digitos}`;
     if (!tieneMas && /^598\d{8}$/.test(digitos)) return `+${digitos}`;
     if (digitos.length < 8 || digitos.length > 15) throw new Error("Tel\xE9fono inv\xE1lido");
     return `+${digitos}`;
@@ -267,7 +281,7 @@ var CobranzaRaon = (() => {
   function normalizarEstado(entrada) {
     const estado = normalizarTexto(entrada);
     if (estado === "pendiente") return "pendiente";
-    if (["pago", "pago", "pagada"].includes(estado)) return "pagada";
+    if (["pago", "pagada", "pagado"].includes(estado)) return "pagada";
     if (["pausado", "pausada"].includes(estado)) return "pausada";
     if (estado === "pagoinformado") return "pago_informado";
     throw new Error(`Estado no admitido: ${entrada}`);
@@ -296,6 +310,11 @@ var CobranzaRaon = (() => {
     if (!Number.isSafeInteger(centavos) || centavos < 0) throw new Error("Monto inv\xE1lido");
     return centavos;
   }
+  function normalizarSeparadores(texto, separadorDecimal) {
+    const posicion = texto.lastIndexOf(separadorDecimal);
+    const entero = texto.slice(0, posicion).replaceAll(separadorDecimal, "");
+    return `${entero}.${texto.slice(posicion + 1)}`;
+  }
   function dos(numero) {
     return String(numero).padStart(2, "0");
   }
@@ -310,6 +329,7 @@ var CobranzaRaon = (() => {
 
   // lib/plantillas/index.ts
   var PIE = "\n\nSi ya pagaste, ignor\xE1 este mensaje.\n\nSaludos,\n{negocio}";
+  var MARCADOR_ENLACE_OMITIDO = "\uE000ENLACE_OMITIDO_RAON\uE001";
   var plantillasPorDefecto = {
     previo: {
       asunto: "Recordatorio de vencimiento \u2014 {negocio}",
@@ -323,12 +343,12 @@ var CobranzaRaon = (() => {
     },
     aviso2: {
       asunto: "Pago pendiente \u2014 {negocio}",
-      cuerpo: "Hola {nombre}:\n\nSeguimos teniendo pendiente {detalle}.\n\n\xBFTuviste alg\xFAn problema con el pago? Respond\xE9 este mensaje o avisanos ac\xE1: {enlace}{pie}",
+      cuerpo: "Hola {nombre}:\n\nSeguimos teniendo pendiente {detalle}.\n\n\xBFTuviste alg\xFAn problema con el pago? Respond\xE9 este mensaje.\nTambi\xE9n pod\xE9s avisarnos ac\xE1: {enlace}{pie}",
       whatsapp: "cobranza_aviso2"
     },
     aviso3: {
       asunto: "Pago pendiente hace {dias} d\xEDas \u2014 {negocio}",
-      cuerpo: "Hola {nombre}:\n\nTenemos pendiente {detalle}, con {dias} d\xEDas de atraso.\n\nTe pedimos regularizarlo esta semana o coordinar una fecha ac\xE1: {enlace}\n\nPod\xE9s pagar a: {datos_pago}{pie}",
+      cuerpo: "Hola {nombre}:\n\nTenemos pendiente {detalle}, con {dias} d\xEDas de atraso.\n\nTe pedimos regularizarlo esta semana.\nSi necesit\xE1s coordinar una fecha, avisanos ac\xE1: {enlace}\n\nPod\xE9s pagar a: {datos_pago}{pie}",
       whatsapp: "cobranza_aviso3"
     },
     gracias: {
@@ -345,20 +365,26 @@ var CobranzaRaon = (() => {
   function renderizarPlantilla(datos) {
     const plantilla = (datos.plantillas ?? plantillasPorDefecto)[datos.etapa];
     const dias = Math.max(...datos.deudas.map((deuda) => diferenciaDias(datos.hoy, deuda.vencimiento)));
+    const requierePie = datos.etapa !== "gracias" && datos.etapa !== "humano";
+    const pie = requierePie ? reemplazar(PIE, { negocio: datos.negocio }) : "";
     const variables = {
       nombre: datos.deudor.nombre,
       negocio: datos.negocio,
       detalle: detalleDeudas(datos.deudas),
       dias: String(dias),
       datos_pago: datos.datosPago,
-      enlace: datos.enlace ?? "",
+      enlace: datos.enlace ?? MARCADOR_ENLACE_OMITIDO,
       telefono: datos.deudor.telefono ?? "Sin tel\xE9fono",
       email: datos.deudor.email ?? "Sin email",
-      pie: datos.etapa === "gracias" || datos.etapa === "humano" ? "" : PIE
+      pie
     };
-    let asunto = reemplazar(plantilla.asunto, variables);
+    let asunto = reemplazar(plantilla.asunto, {
+      ...variables,
+      enlace: datos.enlace ?? ""
+    });
     let cuerpo = reemplazar(plantilla.cuerpo, variables);
-    if (!datos.enlace) cuerpo = limpiarLineaDeEnlace(cuerpo);
+    if (!datos.enlace) cuerpo = quitarLineasConMarcador(cuerpo, MARCADOR_ENLACE_OMITIDO);
+    if (requierePie && !plantilla.cuerpo.includes("{pie}")) cuerpo += pie;
     asunto = limpiarEspacios(asunto);
     cuerpo = limpiarEspacios(cuerpo);
     return {
@@ -384,7 +410,7 @@ var CobranzaRaon = (() => {
   }
   function detalleDeudas(deudas) {
     if (deudas.length === 1) return detalleSimple(deudas[0]);
-    const lineas = deudas.slice().sort((a, b) => a.vencimiento.localeCompare(b.vencimiento) || a.id.localeCompare(b.id)).map((deuda) => `- ${detalleSimple(deuda)}`);
+    const lineas = deudas.slice().sort((a, b) => compararTexto(a.vencimiento, b.vencimiento) || compararTexto(a.id, b.id)).map((deuda) => `- ${detalleSimple(deuda)}`);
     const totales = totalPorMoneda(deudas).map(([moneda, centavos]) => formatearMonto(centavos, moneda)).join("; ");
     return `${lineas.join("\n")}
 Total: ${totales}`;
@@ -400,17 +426,13 @@ Total: ${totales}`;
   function totalPorMoneda(deudas) {
     const totales = /* @__PURE__ */ new Map();
     for (const deuda of deudas) totales.set(deuda.moneda, (totales.get(deuda.moneda) ?? 0) + deuda.centavos);
-    return [...totales.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return [...totales.entries()].sort(([a], [b]) => compararTexto(a, b));
   }
   function reemplazar(texto, variables) {
-    let resultado = texto;
-    for (let repeticion = 0; repeticion < 2; repeticion += 1) {
-      resultado = resultado.replace(/\{([a-z_]+)\}/g, (original, clave) => variables[clave] ?? original);
-    }
-    return resultado;
+    return texto.replace(/\{([a-z_]+)\}/g, (original, clave) => variables[clave] ?? original);
   }
-  function limpiarLineaDeEnlace(texto) {
-    return texto.split("\n").filter((linea) => !/avisarnos|avisanos acá|coordinar una fecha acá/.test(linea)).join("\n");
+  function quitarLineasConMarcador(texto, marcador) {
+    return texto.split("\n").filter((linea) => !linea.includes(marcador)).join("\n");
   }
   function limpiarEspacios(texto) {
     return texto.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -437,7 +459,7 @@ Total: ${totales}`;
     const deudores = new Map(entrada.deudores.map((deudor) => [deudor.id, deudor]));
     const advertencias = [];
     const candidatos = [];
-    for (const deuda of entrada.deudas.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const deuda of entrada.deudas.slice().sort((a, b) => compararTexto(a.id, b.id))) {
       const deudor = deudores.get(deuda.deudorId);
       if (!deudor) {
         advertencias.push({ deudaId: deuda.id, motivo: "Deudor inexistente" });
@@ -511,14 +533,16 @@ Total: ${totales}`;
     }
     return {
       envios: envios.sort(compararEnvios),
-      actualizaciones: [...actualizaciones.values()].sort((a, b) => a.deudaId.localeCompare(b.deudaId)),
+      actualizaciones: [...actualizaciones.values()].sort((a, b) => compararTexto(a.deudaId, b.deudaId)),
       advertencias: advertencias.sort(
-        (a, b) => (a.deudorId ?? "").localeCompare(b.deudorId ?? "") || (a.deudaId ?? "").localeCompare(b.deudaId ?? "") || a.motivo.localeCompare(b.motivo)
+        (a, b) => compararTexto(a.deudorId ?? "", b.deudorId ?? "") || compararTexto(a.deudaId ?? "", b.deudaId ?? "") || compararTexto(a.motivo, b.motivo)
       )
     };
   }
   function siguienteEtapa(deuda, deudor, config, hoy) {
-    if (deuda.estado === "pagada") return deuda.ultimaEtapa === "gracias" ? null : "gracias";
+    if (deuda.estado === "pagada") {
+      return deuda.ultimaEtapa && deuda.ultimaEtapa !== "gracias" ? "gracias" : null;
+    }
     if (deuda.estado === "pausada" || deuda.estado === "pago_informado" || deudor.pausado) return null;
     if (deuda.estado !== "pendiente") return null;
     const dias = diferenciaDias(hoy, deuda.vencimiento);
@@ -536,11 +560,11 @@ Total: ${totales}`;
       grupos.set(clave, [...grupos.get(clave) ?? [], candidato]);
     }
     return [...grupos.values()].sort((a, b) => {
-      const porDeudor = a[0].deudor.id.localeCompare(b[0].deudor.id);
+      const porDeudor = compararTexto(a[0].deudor.id, b[0].deudor.id);
       if (porDeudor) return porDeudor;
       const etapaA = Math.max(...a.map((item) => orden[item.etapa]));
       const etapaB = Math.max(...b.map((item) => orden[item.etapa]));
-      return etapaA - etapaB || a[0].deuda.id.localeCompare(b[0].deuda.id);
+      return etapaA - etapaB || compararTexto(a[0].deuda.id, b[0].deuda.id);
     });
   }
   function canalesPosibles(etapa, deudor, config) {
@@ -553,7 +577,7 @@ Total: ${totales}`;
     return canales;
   }
   function compararEnvios(a, b) {
-    return a.deudorId.localeCompare(b.deudorId) || orden[a.etapa] - orden[b.etapa] || a.canal.localeCompare(b.canal) || a.deudaIds.join(",").localeCompare(b.deudaIds.join(","));
+    return compararTexto(a.deudorId, b.deudorId) || orden[a.etapa] - orden[b.etapa] || compararTexto(a.canal, b.canal) || compararTexto(a.deudaIds.join(","), b.deudaIds.join(","));
   }
 
   // n8n/adaptador.ts

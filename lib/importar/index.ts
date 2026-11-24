@@ -1,5 +1,6 @@
 import type { Deuda, Deudor, EstadoDeuda, Etapa, Moneda } from "@/lib/dominio";
 import { esFechaISO } from "@/lib/fechas";
+import { compararTexto } from "@/lib/orden";
 
 const monedas = new Set<Moneda>(["UYU", "USD", "ARS", "EUR"]);
 
@@ -102,8 +103,8 @@ export function importarFilas(entrada: unknown[]): ReporteImportacion {
   });
 
   return {
-    deudores: [...deudoresPorClave.values()].sort((a, b) => a.id.localeCompare(b.id)),
-    deudas: [...deudasPorId.values()].sort((a, b) => a.id.localeCompare(b.id)),
+    deudores: [...deudoresPorClave.values()].sort((a, b) => compararTexto(a.id, b.id)),
+    deudas: [...deudasPorId.values()].sort((a, b) => compararTexto(a.id, b.id)),
     filasImportadas,
     errores,
     advertencias,
@@ -118,12 +119,20 @@ export function normalizarMonto(entrada: unknown): number {
   if (typeof entrada !== "string" || !entrada.trim()) throw new Error("Falta monto/importe");
   let limpio = entrada.replace(/[^\d,.-]/g, "");
   if (!limpio || limpio === "-") throw new Error("Monto inválido");
-  if (limpio.includes(",")) {
-    limpio = limpio.replaceAll(".", "").replace(",", ".");
+  const ultimaComa = limpio.lastIndexOf(",");
+  const ultimoPunto = limpio.lastIndexOf(".");
+  if (ultimaComa >= 0 && ultimoPunto >= 0) {
+    const decimal = ultimaComa > ultimoPunto ? "," : ".";
+    const miles = decimal === "," ? "." : ",";
+    limpio = normalizarSeparadores(limpio.replaceAll(miles, ""), decimal);
   } else {
-    const puntos = limpio.split(".");
-    if (puntos.length > 2 || (puntos.length === 2 && puntos[1].length === 3)) {
-      limpio = puntos.join("");
+    const separador = ultimaComa >= 0 ? "," : ultimoPunto >= 0 ? "." : null;
+    if (separador) {
+      const partes = limpio.split(separador);
+      const pareceDecimal = partes.at(-1)?.length !== 3;
+      limpio = pareceDecimal
+        ? normalizarSeparadores(limpio, separador)
+        : limpio.replaceAll(separador, "");
     }
   }
   const numero = Number(limpio);
@@ -155,6 +164,7 @@ export function normalizarTelefono(entrada: string): string {
   let digitos = entrada.replace(/\D/g, "");
   if (digitos.startsWith("00")) digitos = digitos.slice(2);
   if (/^0\d{8}$/.test(digitos)) digitos = `598${digitos.slice(1)}`;
+  if (!tieneMas && /^\d{8}$/.test(digitos)) digitos = `598${digitos}`;
   if (!tieneMas && /^598\d{8}$/.test(digitos)) return `+${digitos}`;
   if (digitos.length < 8 || digitos.length > 15) throw new Error("Teléfono inválido");
   return `+${digitos}`;
@@ -200,7 +210,7 @@ function normalizarMoneda(entrada: string): Moneda {
 function normalizarEstado(entrada: string): EstadoDeuda {
   const estado = normalizarTexto(entrada);
   if (estado === "pendiente") return "pendiente";
-  if (["pago", "pago", "pagada"].includes(estado)) return "pagada";
+  if (["pago", "pagada", "pagado"].includes(estado)) return "pagada";
   if (["pausado", "pausada"].includes(estado)) return "pausada";
   if (estado === "pagoinformado") return "pago_informado";
   throw new Error(`Estado no admitido: ${entrada}`);
@@ -231,6 +241,12 @@ function aCentavos(numero: number): number {
   const centavos = Math.round(numero * 100);
   if (!Number.isSafeInteger(centavos) || centavos < 0) throw new Error("Monto inválido");
   return centavos;
+}
+
+function normalizarSeparadores(texto: string, separadorDecimal: string): string {
+  const posicion = texto.lastIndexOf(separadorDecimal);
+  const entero = texto.slice(0, posicion).replaceAll(separadorDecimal, "");
+  return `${entero}.${texto.slice(posicion + 1)}`;
 }
 
 function dos(numero: number): string {

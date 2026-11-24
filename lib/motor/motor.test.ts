@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import { configPorDefecto, type Deuda, type Deudor, type Etapa } from "@/lib/dominio";
-import { importarBuffer } from "@/lib/importar/archivo";
+import { importarBytes } from "@/lib/importar/archivo";
 import { calcularEnvios } from "@/lib/motor";
 
 const hoy = "2026-11-20";
@@ -107,6 +107,50 @@ describe("calcularEnvios", () => {
     expect(salida.advertencias[0].motivo).toBe("Sin email ni WhatsApp autorizado");
   });
 
+  it("agradece solo una deuda pagada que tuvo un aviso previo", () => {
+    const sinAvisos = calcularEnvios({
+      deudores: [deudor],
+      deudas: [deuda("2026-11-10", { estado: "pagada", ultimaEtapa: null })],
+      config: config(),
+      hoy,
+    });
+    const conAviso = calcularEnvios({
+      deudores: [deudor],
+      deudas: [deuda("2026-11-10", { estado: "pagada", ultimaEtapa: "aviso2" })],
+      config: config(),
+      hoy,
+    });
+
+    expect(sinAvisos.envios).toEqual([]);
+    expect(sinAvisos.actualizaciones).toEqual([]);
+    expect(conAviso.envios[0].etapa).toBe("gracias");
+  });
+
+  it("ordena por código de carácter sin depender de localeCompare", () => {
+    const original = String.prototype.localeCompare;
+    let ids: string[] = [];
+    String.prototype.localeCompare = () => {
+      throw new Error("localeCompare no debe ejecutarse");
+    };
+    try {
+      const otro = { ...deudor, id: "deudor-z", email: "z@example.com" };
+      const salida = calcularEnvios({
+        deudores: [otro, deudor],
+        deudas: [
+          deuda("2026-11-19", { id: "deuda-b" }),
+          deuda("2026-11-13", { id: "deuda-a" }),
+          deuda("2026-11-19", { id: "deuda-z", deudorId: otro.id }),
+        ],
+        config: config(),
+        hoy,
+      });
+      ids = salida.envios.map((envio) => envio.deudorId);
+    } finally {
+      String.prototype.localeCompare = original;
+    }
+    expect(ids).toEqual(["deudor", "deudor-z"]);
+  });
+
   it("es determinístico y no modifica la entrada", () => {
     const entrada = {
       deudores: [deudor],
@@ -121,7 +165,7 @@ describe("calcularEnvios", () => {
 
   it("coincide con el resultado esperado escrito a mano", async () => {
     const csv = await readFile("test-data/deudores.csv");
-    const reporte = await importarBuffer(csv, ".csv");
+    const reporte = await importarBytes(new Uint8Array(csv), ".csv");
     expect(reporte.errores).toEqual([]);
     const salida = calcularEnvios({
       deudores: reporte.deudores,

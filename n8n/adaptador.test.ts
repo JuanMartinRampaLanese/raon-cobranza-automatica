@@ -6,6 +6,12 @@ import { calcularEnvios } from "@/lib/motor";
 import { ejecutarN8n } from "@/n8n/adaptador";
 
 describe("adaptador n8n", () => {
+  it("detiene el lote antes de enviar si una fila es inválida", () => {
+    expect(() =>
+      ejecutarN8n([{ id: "sin-datos" }], "2026-11-20", configPorDefecto(2026)),
+    ).toThrow("Filas inválidas: 2: Falta cliente/nombre/deudor");
+  });
+
   it("produce los mismos mensajes que el motor", () => {
     const filas = [
       {

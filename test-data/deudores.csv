@@ -23,5 +23,5 @@ caso-20,Ursula Ejemplo,ursula@example.com,,Cuota futura,2500,UYU,24/11/2026,pend
 caso-21,Valeria Ejemplo,valeria@example.com,,Servicio regional,6500,ARS,13/11/2026,pendiente,,vencido
 caso-22,Washington Ejemplo,washington@example.com,,Servicio europeo,89.50,EUR,05/11/2026,pendiente,,aviso2
 caso-23,Ximena Ejemplo,ximena@example.com,099333333,Cuota con WhatsApp,4700,UYU,19/11/2026,pendiente,sí,
-caso-24,Yamila Ejemplo,yamila@example.com,,Pago reciente,5100,UYU,10/11/2026,pagada,,
+caso-24,Yamila Ejemplo,yamila@example.com,,Pagada sin avisos previos,5100,UYU,10/11/2026,pagada,,
 caso-25,Zoe Ejemplo,zoe@example.com,,Deuda antigua,15000,UYU,01/09/2026,pendiente,,aviso3
