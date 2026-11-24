@@ -150,7 +150,7 @@ calcularEnvios(entrada: {
 Reglas, en este orden:
 1. Si `hoy` no es día hábil o es feriado → no hay envíos (devolver listas vacías). El día hábil siguiente se ponen al día solos gracias a la regla 5.
 2. `dias = hoy − vencimiento` en días de calendario (positivo = atraso).
-3. **Pagada:** si `ultimaEtapa !== 'gracias'` → etapa `gracias`, una sola vez.
+3. **Pagada:** si ya había recibido algún aviso (`ultimaEtapa` no es `null`) y `ultimaEtapa !== 'gracias'` → etapa `gracias`, una sola vez. Una deuda pagada sin avisos previos no genera nada: así, importar pagos viejos no le agradece a cada cliente histórico.
 4. **Pausada, pago informado o deudor pausado** → nada.
 5. **Pendiente:**
    - Si `dias ≥ diasAlertaHumano` y `ultimaEtapa !== 'humano'` → etapa `humano`, que va al **dueño**, no al deudor, una sola vez.
@@ -158,7 +158,7 @@ Reglas, en este orden:
 6. **Agrupar:** si un deudor tiene varias deudas con etapa nueva el mismo día, se manda **un solo mensaje por canal** con el estado de cuenta (todas sus deudas pendientes y el total por moneda). La etapa del mensaje es la más avanzada. `gracias` y `humano` no se agrupan con las demás.
 7. **Canales:** mail si tiene email y el canal está activo; WhatsApp solo si tiene teléfono, `whatsappConsentimiento = true` y el canal está activo. Si no tiene ningún canal posible → `advertencia` ("Sin email ni WhatsApp autorizado") y no se actualiza la etapa.
 8. `actualizaciones` se aplican **solo después** de que el envío salió bien (eso lo hace quien llama al motor, no el motor).
-9. Determinístico: misma entrada → misma salida, ordenada por deudor y etapa.
+9. Determinístico: misma entrada → misma salida, ordenada por deudor y etapa. Ordenar comparando por código de carácter, **no con `localeCompare`** (depende del idioma del sistema, y el motor corre en Node, en el navegador y en n8n).
 
 ## 7. Plantillas (`lib/plantillas/`)
 
@@ -166,9 +166,10 @@ Variables: `{nombre}`, `{negocio}`, `{detalle}`, `{dias}`, `{datos_pago}`, `{enl
 - `{detalle}` con una deuda: `Honorarios octubre 2026 por $ 8.500,00 (vencimiento 23/11/2026)`.
 - `{detalle}` con varias: lista con una línea por deuda y el total por moneda al final.
 - `{dias}`: el mayor atraso del mensaje.
-- `{enlace}`: enlace a la página del deudor (Fase 3). En modo demo y en n8n, se omite la línea que lo contiene.
+- `{enlace}`: enlace a la página del deudor (Fase 3). En modo demo y en n8n, se omite la línea que lo contiene, **también en plantillas editadas** (usar un marcador interno al reemplazar y quitar las líneas que lo tengan, no buscar frases fijas). Por eso, en los textos por defecto el enlace va en su propia línea.
 - Montos en formato `es-UY`: `$ 8.500,00`, `US$ 120,00`. Fechas `dd/mm/aaaa`.
-- Pie para todos menos `gracias` y `humano`: `\n\nSi ya pagaste, ignorá este mensaje.\n\nSaludos,\n{negocio}`
+- Pie para todos menos `gracias` y `humano`: `\n\nSi ya pagaste, ignorá este mensaje.\n\nSaludos,\n{negocio}`. Es obligatorio: si una plantilla editada borra `{pie}`, se agrega igual al final.
+- Las variables se reemplazan en **una sola pasada**: un dato del cliente que contenga `{nombre}` o `{datos_pago}` no se vuelve a reemplazar.
 
 Textos por defecto (editables por organización):
 
@@ -176,34 +177,48 @@ Textos por defecto (editables por organización):
 |---|---|---|
 | previo | Recordatorio de vencimiento — {negocio} | Hola {nombre}:<br><br>Te recordamos que vence {detalle}.<br><br>Podés pagar a: {datos_pago}<br>Ver tu estado de cuenta o avisarnos que ya pagaste: {enlace}{pie} |
 | vencido | Pago vencido — {negocio} | Hola {nombre}:<br><br>Venció {detalle}.<br><br>Podés pagar a: {datos_pago}<br>Si ya pagaste o querés coordinar, avisanos acá: {enlace}{pie} |
-| aviso2 | Pago pendiente — {negocio} | Hola {nombre}:<br><br>Seguimos teniendo pendiente {detalle}.<br><br>¿Tuviste algún problema con el pago? Respondé este mensaje o avisanos acá: {enlace}{pie} |
-| aviso3 | Pago pendiente hace {dias} días — {negocio} | Hola {nombre}:<br><br>Tenemos pendiente {detalle}, con {dias} días de atraso.<br><br>Te pedimos regularizarlo esta semana o coordinar una fecha acá: {enlace}<br><br>Podés pagar a: {datos_pago}{pie} |
+| aviso2 | Pago pendiente — {negocio} | Hola {nombre}:<br><br>Seguimos teniendo pendiente {detalle}.<br><br>¿Tuviste algún problema con el pago? Respondé este mensaje.<br>También podés avisarnos acá: {enlace}{pie} |
+| aviso3 | Pago pendiente hace {dias} días — {negocio} | Hola {nombre}:<br><br>Tenemos pendiente {detalle}, con {dias} días de atraso.<br><br>Te pedimos regularizarlo esta semana.<br>Si necesitás coordinar una fecha, avisanos acá: {enlace}<br><br>Podés pagar a: {datos_pago}{pie} |
 | gracias | Recibimos tu pago — {negocio} | Hola {nombre}:<br><br>Recibimos tu pago de {detalle}. ¡Muchas gracias!<br><br>Saludos,<br>{negocio} |
 | humano (al dueño) | Llamar a {nombre}: {dias} días de atraso | {nombre} debe {detalle} ({dias} días de atraso).<br>Teléfono: {telefono}<br>Email: {email}<br><br>Ya recibió todos los avisos automáticos. Desde ahora lo gestiona una persona. |
+| estado de cuenta (botón del panel, Fase 2) | Estado de cuenta — {negocio} | Hola {nombre}:<br><br>Te enviamos tu estado de cuenta:<br>{detalle}<br><br>Podés pagar a: {datos_pago}<br>Ver el detalle o avisarnos que ya pagaste: {enlace}{pie} |
 
-(`<br>` = salto de línea.) Mail en texto plano + versión HTML simple con los mismos textos. En WhatsApp, `{detalle}` va en una sola línea (las variables de plantilla de Meta no admiten saltos de línea); si hay varias deudas: `3 pagos pendientes por $ 25.000,00`.
+(`<br>` = salto de línea.) El estado de cuenta no es una etapa de la secuencia: no cambia `ultimaEtapa` y queda en el historial del deudor. Mail en texto plano + versión HTML simple con los mismos textos. En WhatsApp, `{detalle}` va en una sola línea (las variables de plantilla de Meta no admiten saltos de línea); si hay varias deudas: `3 pagos pendientes por $ 25.000,00`.
 
 ## 8. Importar (`lib/importar/`)
-- `.csv` o `.xlsx`, una fila por deuda. Columnas (detección por sinónimos, normalizando mayúsculas y tildes):
+- `.csv` o `.xlsx`, una fila por deuda. `.xls` → "Guardalo como .xlsx o .csv y volvé a subirlo". Límite: 5 MB.
+- La lectura recibe **bytes (`Uint8Array`), sin `Buffer` ni `fs`**: el mismo código corre en la CLI y en el navegador (Fase 2). `fs` queda solo en un archivo aparte para la CLI. ExcelJS y Papa Parse se cargan con `import()` dinámico.
+- CSV: si los bytes no son UTF-8 válido, leerlos como **Windows-1252** (Excel en Windows en español guarda así; si no, se rompen las tildes y el encabezado "Teléfono"). Separador `,` o `;` detectado solo.
+- Columnas (detección por sinónimos, normalizando mayúsculas y tildes):
   `id`, `cliente`/`nombre`/`deudor`, `email`/`mail`/`correo`, `telefono`/`celular`/`whatsapp`, `concepto`/`detalle`, `monto`/`importe`, `moneda`, `vencimiento`/`fecha de vencimiento`, `estado`, `consentimiento_whatsapp`, `ultimo_aviso` (opcional, para migrar desde el MVP).
 - Los deudores se arman agrupando por email; si no hay email, por teléfono; si no, por nombre.
-- Fechas `dd/mm/aaaa`, `aaaa-mm-dd` y seriales de Excel. Montos `8500`, `8.500`, `$ 8.500,50` → centavos.
-- Estados aceptados: `pendiente`, `pagó`/`pago`/`pagada`, `pausado`/`pausada`. Consentimiento: `sí`/`si`/`true`/`1`.
-- Teléfonos: normalizar a formato internacional; si son uruguayos sin prefijo (`099123456`), pasar a `+59899123456`.
-- Upsert por `id`. Devuelve un **reporte**: filas importadas, filas con error (número de fila y motivo) y advertencias. Nunca se envía nada justo después de importar sin pasar por la vista previa.
+- Fechas `dd/mm/aaaa`, `aaaa-mm-dd` y seriales de Excel. Montos `8500`, `8.500`, `$ 8.500,50` → centavos. Si aparecen los dos separadores, el último es el decimal (`1.234,56` y `1,234.56` → 123456).
+- Estados aceptados: `pendiente`, `pagó`/`pago`/`pagada`/`pagado`, `pausado`/`pausada`. Consentimiento: `sí`/`si`/`true`/`1`.
+- Teléfonos: normalizar a formato internacional; si son uruguayos sin prefijo (`099123456`), pasar a `+59899123456`. Si tienen **8 dígitos sin prefijo** también son uruguayos: Excel y Google Sheets borran el 0 inicial (`99123456` → `+59899123456`, `24001234` → `+59824001234`).
+- Upsert por `id`, **sin perder el historial** (Fase 2): de una deuda que ya existe se conservan `ultimaEtapa`, `fechaUltimaEtapa` y `pagadaEl`, salvo que la fila traiga `ultimo_aviso`; si en la app está pagada, pausada o con pago informado y el archivo dice pendiente, se mantiene el estado de la app y se informa como advertencia; el deudor conserva `pausado`. Si no, reimportar la misma planilla reiniciaría la secuencia y repetiría avisos.
+- Devuelve un **reporte**: filas importadas, filas con error (número de fila y motivo) y advertencias. Nunca se envía nada justo después de importar sin pasar por la vista previa.
 - Botón para descargar una planilla modelo.
 
 ## 9. Pantallas
 - `/` — Landing: qué hace en 3 líneas y botón **"Probar con datos de ejemplo"**.
 - `/panel` — Tarjetas: total pendiente, total vencido, deudores morosos, cobrado este mes, días promedio de atraso al pagar. Barras por tramo: al día, 1–7, 8–15, 16–30, más de 30. Desde la Fase 4: "Desde que activaste" (línea base vs hoy). Tabla de deudas con filtros (estado, tramo, deudor, moneda) y acciones: marcar pagada (con fecha), pausar, reanudar, editar, borrar. Por deudor: historial de envíos y "Enviar estado de cuenta ahora".
 - `/importar` — Subir archivo, ver el reporte, confirmar.
-- `/envios` — **Envíos de hoy:** lo que se mandaría hoy, mensaje por mensaje, con botón "Enviar ahora" (deshabilitado en modo demo). **Simular fecha:** elegir una fecha y ver qué se mandaría ese día (no envía ni cambia nada).
+- `/envios` — **Envíos de hoy:** lo que se mandaría hoy, mensaje por mensaje, con botón "Enviar ahora" (deshabilitado en modo demo). Si hoy no es día hábil, decirlo y ofrecer ver el próximo día hábil. **Simular fecha:** elegir una fecha y ver qué se mandaría ese día (no envía ni cambia nada). La simulación supone que el envío diario corrió todos los días desde hoy y que nadie pagó en el medio: aplica las actualizaciones en memoria día por día (función pura, máximo 366 días).
+- **Modo manual (Fase 2):** cada mensaje tiene "Copiar" y, fuera del modo demo, "Abrir en el mail" (`mailto:`) y "Abrir en WhatsApp" (`https://wa.me/…?text=…`, solo con consentimiento). Botón **"Marcar como enviados"**: no sale nada desde la app; aplica las actualizaciones y registra los mensajes en el historial con estado `marcado`. Sirve para usar el sistema a mano antes de la Fase 3 y para ver avanzar la secuencia en la demo.
 - `/configuracion` — Datos del negocio y de pago, email del dueño, días de cada etapa, días de alerta, feriados, canales y editor de plantillas con vista previa.
 - `/p/[token]` (Fase 3) — Página pública del deudor: su nombre, sus deudas pendientes, datos de pago y dos botones: **"Ya pagué"** (sus deudas pasan a `pago_informado`, se corta la secuencia y se avisa al dueño para que confirme) y **"Quiero coordinar"** (el deudor queda pausado, puede dejar un mensaje y se avisa al dueño).
 - Todo responsive y accesible. Montos `es-UY`.
 
+### Diseño (Fase 2)
+- Identidad RAON: azul tinta `#14213D` (texto y marca), azul de acción `#2347C5`, plateado `#C9CED6` (líneas y bordes), fondo `#F7F8FA`. Verde, ámbar y rojo ladrillo **solo** para estados de atraso.
+- Fuentes del sistema (sin `next/font/google`), con números tabulares en montos y fechas.
+- El elemento distintivo es la **regla de atraso** del panel: una barra horizontal con los tramos (al día, 1–7, 8–15, 16–30, más de 30) y las marcas de la secuencia (−3, 1, 7, 15, 30). Lo demás, sobrio.
+- Evitar el kit genérico: nada de grillas de tarjetas iguales con la misma sombra, gradientes decorativos ni etiquetas en MAYÚSCULAS. Botones con verbos concretos ("Marcar pagada", "Importar 24 deudas").
+- Navegación: barra lateral en escritorio y barra superior en el celular. Diálogos con `<dialog>` nativo; acciones de la tabla como botones con ícono y `aria-label`.
+
 ## 10. Modos de funcionamiento
-- **Demo / local** (sin Supabase): datos en `localStorage` (dentro de try/catch). `NEXT_PUBLIC_DEMO_MODE=true` muestra un banner y carga los datos de ejemplo. No envía nada.
+- **Demo / local** (sin Supabase): datos en `localStorage` (dentro de try/catch), con clave versionada (`raon-cobranza:v1`) y validados con Zod al leer (si no validan, se empieza de cero). Si el navegador no deja guardar (modo privado), seguir en memoria y avisarlo. El historial de envíos se recorta (máx. 3000). `NEXT_PUBLIC_DEMO_MODE=true` muestra un banner y carga los datos de ejemplo. No envía nada.
+- **Datos de ejemplo:** se generan **relativos a hoy** (vencimientos como días antes o después de hoy), así el panel siempre se ve real. Cubren todas las etapas, una deuda agrupada, WhatsApp con y sin consentimiento, pausada, pago informado, pagadas este mes y el anterior (con `pagadaEl`) e historial de envíos. Si ya hay datos guardados, pedir confirmación antes de reemplazarlos.
 - **Con cuenta** (Fase 3): Supabase + envíos reales.
 - `lib/almacen/` con una interfaz única para los dos modos.
 - **`MODO_PRUEBA=true`:** todos los mensajes van a `EMAIL_PRUEBA` y `WHATSAPP_PRUEBA`; el asunto lleva `[PRUEBA → destinatario original]`. Es el modo para demos con clientes.
@@ -248,7 +263,7 @@ Textos por defecto (editables por organización):
 ## 16. Versión n8n (para clientes que trabajan con Google Sheets)
 - `npm run build:n8n` empaqueta con esbuild el motor + plantillas + un adaptador de "filas planas" (una fila de Google Sheets por deuda) en `n8n/codigo-nodo.js`, listo para pegar en un nodo Code en modo *Run Once for All Items*. La configuración va en un bloque `CONFIG` al principio del archivo.
 - Salida del nodo: un ítem por mensaje con `id`, `etapa`, `para`, `asunto`, `cuerpo`, `fecha` (los mismos campos que el MVP).
-- `n8n/workflow.json` importable con los 5 nodos: Schedule Trigger (lun–vie 9:00, America/Montevideo) → Google Sheets (leer filas) → Code → Gmail (enviar) → Google Sheets (actualizar `ultimo_aviso` y `fecha_ultimo_aviso` por `id`). Credenciales como marcadores. Si no podés garantizar que el JSON importa bien, documentá los 5 nodos paso a paso en `n8n/README.md`.
+- `n8n/workflow.json` importable con los 5 nodos: Schedule Trigger (lun–vie 9:00, America/Montevideo) → Google Sheets (leer filas) → Code → Gmail (enviar) → Google Sheets (actualizar `ultimo_aviso` y `fecha_ultimo_aviso` por `id`). Credenciales como marcadores. El nodo Gmail usa tipo de email **Text** y *Append n8n Attribution* apagado (si no, agrega "This email was sent automatically with n8n"). El nodo que actualiza la hoja toma los valores del nodo Code (`{{ $('Calcular avisos').item.json.id }}`), **no de `$json`**: después de Gmail, `$json` es la respuesta de Gmail y su `id` es el del mail, así que la hoja no se actualizaría y los avisos se repetirían. Si no podés garantizar que el JSON importa bien, documentá los 5 nodos paso a paso en `n8n/README.md`.
 - Test: el código generado, ejecutado con las filas de `test-data/deudores.csv`, da los mismos mensajes que el motor.
 
 ## 17. Seguridad y cumplimiento
@@ -325,13 +340,24 @@ En español, con este orden:
 - [x] CLI `npm run simular -- --archivo ... --fecha AAAA-MM-DD` que imprime los mensajes del día
 - [x] `npm run build:n8n` + `n8n/workflow.json` + `n8n/README.md` + test de equivalencia
 
+#### Correcciones de la revisión (2026-11-24)
+- [ ] n8n: el nodo que actualiza la hoja toma los datos de `Calcular avisos`; Gmail en texto plano y sin la firma de n8n (sección 16). Documentarlo en `n8n/README.md`, junto con qué pasa si una fila tiene error y que conviene un *Error Workflow*
+- [ ] Importar: teléfonos de 8 dígitos, CSV en Windows-1252, montos con los dos separadores, estado `pagado`, `.xls` con mensaje claro y lectura con bytes sin `Buffer` ni `fs` (sección 8)
+- [ ] Motor: `gracias` solo si hubo avisos previos (regla 3) y orden sin `localeCompare` (regla 9). En `test-data`, `caso-24` (pagada sin avisos) ya no genera nada: cambiarle el concepto a "Pagada sin avisos previos" y actualizar `esperado-2026-11-20.json` a mano
+- [ ] Plantillas: textos nuevos de `aviso2` y `aviso3`, quitar la línea del enlace con un marcador (funciona con plantillas editadas), pie obligatorio y reemplazo en una sola pasada (sección 7)
+- [ ] Tests de cada corrección y `n8n/codigo-nodo.js` regenerado con `npm run build:n8n`
+
 ### Fase 2 — App web en modo demo (sin backend)
 - [ ] Landing con botón de demo
 - [ ] `/panel` con tarjetas, tramos y tabla con acciones
 - [ ] `/importar` con reporte y planilla modelo
 - [ ] `/envios` con envíos de hoy y simular fecha
 - [ ] `/configuracion` con editor de plantillas y vista previa
-- [ ] Almacén local en `localStorage` y datos de ejemplo
+- [ ] Almacén local en `localStorage` y datos de ejemplo relativos a hoy (sección 10)
+- [ ] Reimportar sin perder etapas, pagos ni pausas (sección 8)
+- [ ] Modo manual: copiar, abrir en mail o WhatsApp y "Marcar como enviados" (sección 9)
+- [ ] "Enviar estado de cuenta ahora" con la plantilla de la sección 7
+- [ ] Tests de la lógica nueva: métricas y tramos del panel, filtros, reimportación, simulación de varios días, almacén local con un `localStorage` falso y datos de ejemplo válidos
 - [ ] Instrucciones de deploy en Vercel en el README
 
 ### Fase 3 — Cuentas, envíos reales por mail y envío diario
