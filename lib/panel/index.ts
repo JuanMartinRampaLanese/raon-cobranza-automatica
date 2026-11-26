@@ -1,10 +1,13 @@
-import type { Deuda, EstadoDeuda, Moneda } from "@/lib/dominio";
+import type { Deuda, EstadoDeuda, Etapa, Moneda } from "@/lib/dominio";
 import { diferenciaDias } from "@/lib/fechas";
 
 export type TramoAtraso = "al_dia" | "1_7" | "8_15" | "16_30" | "mas_30";
-export const TRAMOS: { id: TramoAtraso; etiqueta: string }[] = [
-  { id: "al_dia", etiqueta: "Al día" }, { id: "1_7", etiqueta: "1–7" }, { id: "8_15", etiqueta: "8–15" },
-  { id: "16_30", etiqueta: "16–30" }, { id: "mas_30", etiqueta: "Más de 30" },
+export const TRAMOS: { id: TramoAtraso; etiqueta: string; etapa: Exclude<Etapa, "gracias"> }[] = [
+  { id: "al_dia", etiqueta: "Al día", etapa: "previo" },
+  { id: "1_7", etiqueta: "1–7", etapa: "vencido" },
+  { id: "8_15", etiqueta: "8–15", etapa: "aviso2" },
+  { id: "16_30", etiqueta: "16–30", etapa: "aviso3" },
+  { id: "mas_30", etiqueta: "Más de 30", etapa: "humano" },
 ];
 
 export interface FiltrosDeuda { estado?: EstadoDeuda | "todos"; tramo?: TramoAtraso | "todos"; deudorId?: string | "todos"; moneda?: Moneda | "todas" }

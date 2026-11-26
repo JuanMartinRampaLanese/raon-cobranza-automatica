@@ -1,4 +1,5 @@
-import type { EstadoDeuda, Etapa } from "@/lib/dominio";
+import type { Deuda, EstadoDeuda, Etapa } from "@/lib/dominio";
+import { diferenciaDias } from "@/lib/fechas";
 
 const ETAPAS: Record<Etapa | "estado_cuenta", string> = {
   previo: "Recordatorio previo",
@@ -22,4 +23,11 @@ export function formatearFecha(fecha: string): string {
   const [anio, mes, dia] = fecha.split("-");
   return `${dia}/${mes}/${anio}`;
 }
-export function formatearAtraso(dias: number): string { return dias <= 0 ? "Al día" : `${dias} días`; }
+export function formatearDias(dias: number): string { return `${dias} ${dias === 1 ? "día" : "días"}`; }
+export function formatearAtraso(dias: number): string { return dias <= 0 ? "Al día" : formatearDias(dias); }
+export function formatearAtrasoDeuda(deuda: Deuda, hoy: string): string {
+  if (deuda.estado !== "pagada") return formatearAtraso(diferenciaDias(hoy, deuda.vencimiento));
+  if (!deuda.pagadaEl) return "—";
+  const diasAlPagar = diferenciaDias(deuda.pagadaEl, deuda.vencimiento);
+  return diasAlPagar > 0 ? `Pagó con ${formatearDias(diasAlPagar)}` : "—";
+}

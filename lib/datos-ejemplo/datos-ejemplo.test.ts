@@ -12,5 +12,8 @@ describe("datos de ejemplo", () => {
     expect(estado.deudores.some((deudor) => deudor.pausado)).toBe(true);
     expect(estado.deudores.some((deudor) => deudor.whatsappConsentimiento)).toBe(true);
     expect(estado.deudores.some((deudor) => deudor.telefono && !deudor.whatsappConsentimiento)).toBe(true);
+    expect(estado.config.negocio).toBe("RAON Demo");
+    expect(estado.config.datosPago).toContain("a nombre de RAON Demo");
+    expect(estado.config.datosPago).not.toContain("Mi negocio");
   });
 });

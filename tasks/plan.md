@@ -150,3 +150,35 @@ Implementar únicamente los ítems de la revisión de Fase 2 definidos en `SPEC.
 ### Fuera de alcance
 
 No se implementan ítems nuevos de Fase 3 o 4, autenticación, envíos reales ni cambios funcionales no pedidos por la revisión.
+
+## Pulido antes de mostrarla a clientes — 2026-11-24
+
+### Alcance
+
+Implementar únicamente los cinco ítems de pulido definidos en `SPEC.md`: aclarar la relación entre tramos y avisos, presentar el atraso correcto para deudas abiertas y pagadas, convertir la tabla en filas apiladas en móvil, compactar la landing y corregir los datos de pago de la muestra.
+
+### Cortes verticales
+
+1. **Presentación del dominio:** centralizar singular/plural y el atraso cerrado de una deuda pagada, con pruebas.
+2. **Regla de atraso:** asociar cada tramo con su aviso, conservar el ancho proporcional por cantidad y apilar los cinco controles a 390 px.
+3. **Tabla responsive:** alinear nombres a la izquierda y reutilizar la tabla semántica como bloques etiquetados, con acciones visibles y sin scroll horizontal en móvil.
+4. **Landing y muestra:** compactar el hero y el cierre, quitar flechas de botones y hacer coherentes negocio y titular de la cuenta demo.
+5. **Verificación:** pruebas focalizadas, lint, tipos, suite, build y revisión de las cinco pantallas a 1440 px y 390 px.
+
+### Decisiones
+
+- Los tramos siguen representando la distribución real de deudas; el texto del aviso se incorpora dentro de cada tramo y desaparece el eje de días que sugería una alineación inexistente.
+- Una deuda pagada muestra “Pagó con N día(s)” solo cuando `pagadaEl` existe y el pago fue posterior al vencimiento; si pagó en fecha, antes o no tiene fecha registrada, muestra “—”.
+- En móvil se conserva el `table` para accesibilidad, pero cada `tr` se presenta como bloque y cada celda expone su encabezado mediante `data-label`.
+
+### Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|---|---|
+| Segmentos muy angostos con pocas deudas | Mantener proporciones en escritorio y apilar los cinco tramos en móvil. |
+| La tabla duplicaría contenido para móvil | Usar el mismo marcado y solo cambiar su presentación con CSS. |
+| El atraso pagado dependa de la fecha actual | Calcularlo exclusivamente entre `pagadaEl` y `vencimiento`, con casos de singular, plural y sin atraso. |
+
+### Fuera de alcance
+
+No se agregan funcionalidades, envíos reales, cuentas, backend ni cambios de las Fases 3 y 4.

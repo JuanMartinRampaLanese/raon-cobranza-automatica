@@ -28,7 +28,22 @@ export function crearDatosEjemplo(hoy: string): EstadoCobranza {
     registro("hist-2", "carla", ["deuda-carla-b"], "vencido", "carla@ejemplo.test", sumarDias(hoy, -6)),
     registro("hist-3", "diego", ["deuda-diego"], "aviso2", "diego@ejemplo.test", sumarDias(hoy, -6)),
   ];
-  return { version: 1, datosEjemplo: true, deudores, deudas, config: { ...configPorDefecto(anio), negocio: "RAON Demo", emailDuenio: "cobranzas@raon.test" }, plantillas: structuredClone(plantillasPorDefecto), plantillaEstadoCuenta: structuredClone(plantillaEstadoCuentaPorDefecto), historial, actualizadoEl: hoy };
+  return {
+    version: 1,
+    datosEjemplo: true,
+    deudores,
+    deudas,
+    config: {
+      ...configPorDefecto(anio),
+      negocio: "RAON Demo",
+      datosPago: "BROU, cuenta 000000000-00000, a nombre de RAON Demo",
+      emailDuenio: "cobranzas@raon.test",
+    },
+    plantillas: structuredClone(plantillasPorDefecto),
+    plantillaEstadoCuenta: structuredClone(plantillaEstadoCuentaPorDefecto),
+    historial,
+    actualizadoEl: hoy,
+  };
 }
 
 function primerDiaMesAnterior(fecha: string): string { const [anio, mes] = fecha.split("-").map(Number); return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 10); }

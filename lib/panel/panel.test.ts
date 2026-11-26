@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { crearDatosEjemplo } from "@/lib/datos-ejemplo";
-import { calcularMetricas, filtrarDeudas } from "@/lib/panel";
+import { calcularMetricas, filtrarDeudas, TRAMOS } from "@/lib/panel";
 
 describe("panel", () => {
   const hoy = "2026-11-24";
@@ -13,6 +13,7 @@ describe("panel", () => {
     expect(metricas.cobradoMes.UYU).toBe(680000);
     expect(metricas.pendiente.USD).toBe(12000);
     expect(metricas.tramos.map((tramo) => tramo.id)).toEqual(["al_dia", "1_7", "8_15", "16_30", "mas_30"]);
+    expect(TRAMOS.map((tramo) => tramo.etapa)).toEqual(["previo", "vencido", "aviso2", "aviso3", "humano"]);
   });
 
   it("combina filtros de estado, tramo, deudor y moneda", () => {

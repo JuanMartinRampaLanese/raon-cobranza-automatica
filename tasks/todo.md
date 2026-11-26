@@ -198,3 +198,33 @@
 - [x] `npm run build`.
 - [x] Revisar `/`, `/panel`, `/importar`, `/envios` y `/configuracion` a 1440 px y 390 px.
 - [x] Actualizar `SPEC.md` y el Registro de avances.
+
+# Pulido antes de mostrarla a clientes — 2026-11-24
+
+## Tarea 23: Regla y atraso
+
+- [x] Mostrar el aviso correspondiente dentro de cada tramo y quitar el eje de días separado.
+- [x] Mantener los anchos proporcionales en escritorio y apilar los cinco tramos en móvil.
+- [x] Mostrar “1 día”/“N días” y, para pagos, “Pagó con N día(s)” o “—”.
+- [x] Cubrir los textos y asociaciones con pruebas focalizadas.
+
+## Tarea 24: Tabla responsive
+
+- [x] Alinear los nombres de deudor a la izquierda.
+- [x] Presentar cada deuda como fila apilada y etiquetada en móvil.
+- [x] Mantener todas las acciones visibles y eliminar el scroll horizontal interno a 390 px.
+
+## Tarea 25: Landing y datos demo
+
+- [x] Compactar los tres puntos del cierre y quitar el vacío de la tarjeta del hero.
+- [x] Quitar las flechas de los botones de la landing.
+- [x] Hacer coincidir “RAON Demo” con el titular de los datos de pago y probarlo.
+
+## Punto de control: pulido completo
+
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.
+- [x] Revisar `/`, `/panel`, `/importar`, `/envios` y `/configuracion` a 1440 px y 390 px.
+- [x] Marcar el bloque de pulido en `SPEC.md` y registrar qué se hizo y qué probar a mano.
