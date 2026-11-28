@@ -28,7 +28,7 @@ Negocios que cobran todos los meses a muchos clientes: estudios contables (honor
 - Zod, Vitest
 - Supabase (Auth + Postgres) — **desde la Fase 3**; sin variables de Supabase la app funciona en modo demo local
 - Resend para mail (Fase 3) y WhatsApp Cloud API de Meta (Fase 4, opcional)
-- Vercel + Vercel Cron
+- Demo pública (datos inventados, sin cuentas): Vercel. Versión con cuentas para clientes (Fase 3 en adelante): Netlify (plan gratis) + Netlify Scheduled Functions para el envío diario. La lógica del envío vive en un endpoint de Next.js que no depende del proveedor: si más adelante se pasa a Vercel Pro, solo cambia quién lo llama.
 - esbuild para generar el código del nodo de n8n
 
 ## 4. Estructura de carpetas
@@ -231,7 +231,8 @@ Textos por defecto (editables por organización):
 - Migraciones en `supabase/migrations/`. Tests de RLS con pgTAP si el entorno lo permite; si no, guía de prueba manual en el README.
 
 ## 12. Envío diario (Fase 3)
-- `vercel.json`: cron `0 12 * * 1-5` (12:00 UTC = 9:00 en Montevideo, que no tiene horario de verano).
+- Función programada de Netlify en `netlify/functions/cobranza-diaria.mts` con `schedule: "0 12 * * 1-5"` (12:00 UTC = 9:00 en Montevideo, que no tiene horario de verano). Solo llama a `GET /api/cron/cobranza` de la URL de producción con el `CRON_SECRET`; toda la lógica queda en el endpoint, que es el mismo que usa "Enviar ahora".
+- Las funciones de Netlify tienen un tiempo máximo corto: si una corrida se corta, la siguiente termina lo pendiente sin repetir avisos (lo garantiza el índice único de `envios`).
 - `GET /api/cron/cobranza` exige `Authorization: Bearer ${CRON_SECRET}`; si no, 401.
 - Por cada organización activa:
   1. Calcular `hoy` en `America/Montevideo` y llamar a `calcularEnvios`.
@@ -397,11 +398,12 @@ Presentación:
 - [ ] Login por enlace mágico y creación de organización
 - [ ] `almacenSupabase`; la app elige local o Supabase según las variables
 - [ ] Canal email con Resend y `MODO_PRUEBA`
-- [ ] `/api/cron/cobranza` con `CRON_SECRET` y `vercel.json`
+- [ ] `/api/cron/cobranza` con `CRON_SECRET` y la función programada de Netlify que lo llama de lunes a viernes
 - [ ] "Enviar ahora" con vista previa e historial de envíos por deudor
 - [ ] Enlace del deudor `/p/[token]` con "Ya pagué" y "Quiero coordinar"
 - [ ] Test de idempotencia
 - [ ] Tests de RLS (pgTAP) o guía de prueba manual en el README
+- [ ] README: mantener el deploy de la demo en Vercel y sumar el deploy de la versión con cuentas en Netlify, con las variables de entorno de la Fase 3 y cómo probar la función programada
 
 ### Fase 4 — WhatsApp, API de pagos y pulido de portfolio
 - [ ] Canal WhatsApp detrás de `WHATSAPP_ENABLED` con plantillas

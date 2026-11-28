@@ -74,5 +74,5 @@ Hacé una auditoría de seguridad del repo: buscá secretos o datos reales commi
    git branch -M main
    git push -u origin main
    ```
-2. Deploy en Vercel con `NEXT_PUBLIC_DEMO_MODE=true`.
+2. Demo en Vercel con `NEXT_PUBLIC_DEMO_MODE=true`. La versión con cuentas para clientes va en Netlify (ver SPEC, sección 3).
 3. Poné el link de la demo y un GIF en el README.
