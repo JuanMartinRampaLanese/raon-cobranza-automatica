@@ -29,7 +29,7 @@ Abrí `http://localhost:3000` y usá **Probar con datos de ejemplo**. La app gua
 
 1. Subí el repositorio a GitHub, GitLab o Bitbucket e importalo desde **New Project** en Vercel.
 2. Usá el preset **Next.js**, Node.js 22, `npm run build` como comando de build y dejá que Vercel detecte el directorio de salida.
-3. Para conservar el modo seguro de esta fase, configurá `NEXT_PUBLIC_DEMO_MODE=true` (también es el valor efectivo si la variable no existe).
+3. Para conservar el modo seguro de esta fase, configurá `NEXT_PUBLIC_DEMO_MODE=true`. Es obligatoria: sin ella la app no muestra el aviso de modo demo.
 4. Desplegá y comprobá la landing, `/panel`, `/importar`, `/envios` y `/configuracion`.
 
 El deploy de Fase 2 sigue siendo completamente local: cada navegador tiene sus propios datos y no hay cuentas, base remota, cron ni envíos reales. Esas capacidades pertenecen a la Fase 3.
