@@ -55,6 +55,13 @@ Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y 
 Marcá en SPEC.md los ítems de la Fase 3 que quedaron hechos y escribí en "Registro de avances" qué hiciste, qué decidiste y qué tengo que probar a mano.
 ```
 
+### Correcciones de la revisión de la Fase 3 (antes de usarla con clientes)
+```
+Leé AGENTS.md y SPEC.md completos. Implementá SOLO los ítems de "Correcciones de la revisión de la Fase 3 (2026-11-28)" en SPEC.md. No edites supabase/migrations/202611280001_fase3.sql porque ya está aplicada: los cambios de base van en supabase/migrations/202611280002_correcciones_fase3.sql, sin aplicarla a la base remota. Cada corrección lleva su test.
+Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y npm run build.
+Marcá en SPEC.md los ítems que quedaron hechos y escribí en "Registro de avances" qué hiciste, qué decidiste y qué tengo que probar a mano.
+```
+
 ### Fase 4 — WhatsApp, API de pagos y pulido
 ```
 Leé AGENTS.md y SPEC.md completos. Implementá SOLO la Fase 4 de SPEC.md.

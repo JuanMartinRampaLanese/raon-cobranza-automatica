@@ -243,6 +243,66 @@ tbody tr:last-child td { border-bottom: 0; }
 .subeditor h3 { margin: 0; font-size: 21px; }
 .resumen-errores ul { margin: 8px 0 0; padding-left: 18px; }
 
+/* Acceso y estado de cuenta público */
+.pagina-publica { min-height: 100svh; padding: 48px 24px; background: var(--fondo); }
+.acceso { display: block; padding: 0; }
+.acceso-seccion { min-height: 100svh; }
+.acceso-tarjeta { display: grid; width: min(1240px, calc(100% - 48px)); height: 100svh; grid-template-columns: minmax(0, 1fr) minmax(360px, .8fr); align-items: start; gap: clamp(64px, 9vw, 130px); padding-block: clamp(64px, 14vh, 126px); animation: hero-entra 500ms cubic-bezier(.22,1,.36,1) both; }
+.acceso-contenido { display: grid; width: min(100%, 520px); gap: 30px; }
+.marca-publica { display: inline-flex; width: fit-content; align-items: center; gap: 10px; color: var(--accion); font-size: 14px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.marca-publica .marca-icono svg { width: 18px; }
+.acceso-tarjeta h1 { margin: 0; font-size: clamp(42px, 5vw, 68px); letter-spacing: -.055em; line-height: .98; }
+.acceso-contenido > div > p { margin: 18px 0 0; color: #3f4960; font-size: 17px; line-height: 1.65; }
+.formulario-acceso { display: grid; gap: 10px; }
+.formulario-acceso label { font-size: 13px; font-weight: 750; }
+.formulario-acceso .boton { width: 100%; margin-top: 4px; }
+.campo-con-icono { position: relative; }
+.campo-con-icono svg { position: absolute; top: 13px; left: 13px; width: 18px; color: var(--apagado); pointer-events: none; }
+.campo-con-icono input { width: 100%; padding-left: 42px; }
+.estado-formulario { min-height: 20px; margin: 4px 0 0; color: var(--accion); font-size: 13px; line-height: 1.5; }
+.error-texto { color: var(--error); }
+.nota-acceso { margin: -12px 0 0; color: var(--apagado); font-size: 12px; }
+.acceso-contexto { display: flex; min-height: 520px; flex-direction: column; justify-content: flex-end; margin: 0; border: 1px solid var(--linea); border-radius: 22px; padding: 34px; background: var(--tinta); color: white; box-shadow: 0 22px 60px rgba(20,33,61,.12); }
+.acceso-contexto > svg { width: 30px; height: 30px; color: #aebfff; }
+.acceso-preview-ui { display: grid; gap: 8px; margin: 24px 0 auto; border: 1px solid #59657a; border-radius: 12px; padding: 20px; background: #1c2b49; }
+.acceso-preview-ui span { color: #aebfff; font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.acceso-preview-ui strong { font-size: 20px; }
+.acceso-preview-ui small { color: #dfe3ec; line-height: 1.5; }
+.acceso-contexto > span { color: #bfc8d9; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.acceso-contexto > strong { display: block; margin-top: 12px; font-size: clamp(25px, 2.4vw, 34px); letter-spacing: -.035em; line-height: 1.12; }
+.acceso-contexto > p { margin: 20px 0 28px; color: #dfe3ec; line-height: 1.65; }
+.acceso-contexto-pie { display: flex; align-items: center; gap: 9px; border-top: 1px solid #465167; padding-top: 20px; color: #dfe3ec; font-size: 13px; font-weight: 700; }
+.acceso-contexto-pie svg { width: 17px; color: #aebfff; }
+.salir-cuenta { display: flex; min-height: 40px; align-items: center; gap: 7px; margin-top: 12px; border: 0; padding: 6px 0; background: transparent; color: var(--apagado); cursor: pointer; font-size: 12px; font-weight: 700; }
+.salir-cuenta:hover:not(:disabled) { color: var(--accion); }
+.salir-cuenta svg { width: 15px; }
+
+.estado-cuenta-publico { width: min(100%, 900px); margin-inline: auto; }
+.estado-publico-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 54px; border-bottom: 1px solid var(--linea); padding-bottom: 20px; }
+.estado-publico-cabecera p { margin: 0; color: var(--apagado); font-size: 13px; }
+.estado-publico-principal { display: grid; gap: 30px; animation: hero-entra 500ms cubic-bezier(.22,1,.36,1) both; }
+.estado-publico-principal > div:first-child h1 { margin: 0; font-size: clamp(38px, 6vw, 62px); letter-spacing: -.055em; line-height: 1; }
+.estado-publico-principal > div:first-child p { max-width: 680px; margin: 18px 0 0; color: var(--apagado); font-size: 17px; line-height: 1.65; }
+.deudas-publicas, .datos-pago-publicos, .acciones-publicas, .accion-publica-lista { border: 1px solid var(--linea); border-radius: 13px; padding: 28px; background: var(--papel); }
+.deudas-publicas h2, .datos-pago-publicos h2, .acciones-publicas h2 { margin: 0; font-size: 20px; letter-spacing: -.025em; }
+.deudas-publicas ul { margin: 22px 0 0; padding: 0; list-style: none; }
+.deudas-publicas li { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; border-top: 1px solid var(--linea); padding: 18px 0; }
+.deudas-publicas li:last-child { padding-bottom: 0; }
+.deudas-publicas li div { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.deudas-publicas li div:last-child { flex: 0 0 auto; align-items: flex-end; text-align: right; }
+.deudas-publicas li span { color: var(--apagado); font-size: 12px; }
+.datos-pago-publicos p { margin: 14px 0 0; white-space: pre-wrap; line-height: 1.6; }
+.acciones-publicas { display: grid; gap: 22px; margin-top: 30px; }
+.acciones-publicas > div:first-child p { margin: 8px 0 0; color: var(--apagado); line-height: 1.55; }
+.acciones-publicas-botones { display: flex; flex-wrap: wrap; gap: 9px; }
+.coordinar-form { display: grid; gap: 9px; border-top: 1px solid var(--linea); padding-top: 22px; }
+.coordinar-form label { font-size: 13px; font-weight: 750; }
+.coordinar-form textarea { width: 100%; resize: vertical; }
+.coordinar-form > div { display: flex; justify-content: flex-end; gap: 8px; }
+.accion-publica-lista { display: flex; align-items: center; gap: 12px; margin-top: 30px; color: var(--accion); }
+.accion-publica-lista svg { flex: 0 0 auto; }
+.accion-publica-lista p { margin: 0; line-height: 1.55; }
+
 /* Diálogos */
 .dialogo { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 40px); overflow: auto; border: 1px solid var(--linea); border-radius: 14px; padding: 24px; color: var(--tinta); box-shadow: 0 28px 80px rgba(20,33,61,.22); }
 .dialogo::backdrop { background: rgba(20,33,61,.48); }
@@ -273,6 +333,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .barra-movil nav { display: flex; width: max-content; gap: 4px; margin-top: 14px; }
   .barra-movil nav a { min-height: 42px; padding: 8px 10px 10px; color: var(--apagado); font-size: 12px; }
   .barra-movil nav a.activo { border-bottom: 2px solid var(--accion); color: var(--accion); font-weight: 800; }
+  .barra-movil .salir-cuenta { position: absolute; top: 10px; right: 16px; min-height: 44px; margin: 0; }
   .pagina { width: min(100% - 28px, 680px); padding-top: 34px; }
   .cabecera-pagina { align-items: stretch; flex-direction: column; margin-bottom: 28px; }
   .cabecera-pagina .boton { width: 100%; }
@@ -336,5 +397,20 @@ tbody tr:last-child td { border-bottom: 0; }
   .acciones-dialogo-separadas { flex-direction: column; }
   .acciones-dialogo-separadas .primario { margin-left: 0; }
   .dialogo { padding: 20px; }
+  .pagina-publica { padding: 24px 14px; }
+  .pagina-publica.acceso { padding: 0; }
+  .acceso-tarjeta { width: min(100% - 28px, 680px); height: 100svh; grid-template-columns: 1fr; gap: 0; padding-block: 24px; }
+  .acceso-contenido { gap: 24px; }
+  .acceso-tarjeta h1 { font-size: 36px; }
+  .acceso-contenido > div > p { font-size: 15px; }
+  .acceso-contexto { display: none; }
+  .estado-publico-cabecera { align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 38px; }
+  .estado-publico-principal > div:first-child h1 { font-size: 42px; }
+  .estado-publico-principal > div:first-child p { font-size: 15px; }
+  .deudas-publicas, .datos-pago-publicos, .acciones-publicas, .accion-publica-lista { padding: 20px; }
+  .deudas-publicas li { align-items: stretch; flex-direction: column; gap: 12px; }
+  .deudas-publicas li div:last-child { align-items: flex-start; text-align: left; }
+  .acciones-publicas-botones, .coordinar-form > div { align-items: stretch; flex-direction: column; }
+  .acciones-publicas-botones .boton, .coordinar-form .boton { width: 100%; }
   input, select, textarea { font-size: 16px; }
 }

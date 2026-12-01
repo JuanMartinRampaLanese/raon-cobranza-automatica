@@ -182,3 +182,70 @@ Implementar únicamente los cinco ítems de pulido definidos en `SPEC.md`: aclar
 ### Fuera de alcance
 
 No se agregan funcionalidades, envíos reales, cuentas, backend ni cambios de las Fases 3 y 4.
+
+## Fase 3 — Cuentas, mail real y envío diario
+
+Kind: `software` — aplicación operativa de cobranza para pymes.
+
+Deal: se conserva el sistema RAON existente — tinta `#14213D`, acción `#2347C5`, plata `#C9CED6`, fondo `#F7F8FA`, tipografía del sistema y botones sólidos—. Las pantallas nuevas son de acceso y autogestión, con una sola acción principal por vista y formularios con estados accesibles.
+
+Voice: técnico-directa y rioplatense; instrucciones concretas, sin promesas inventadas; errores que explican cómo recuperarse.
+
+### Alcance
+
+Implementar únicamente la Fase 3 de `SPEC.md`: Supabase Auth/Postgres, almacenamiento remoto, email por Resend, ejecución idempotente, cron autenticado y programado en Netlify, envío manual real, portal público del deudor y documentación de despliegue/migraciones. No se implementan WhatsApp, webhook, API de pagos, línea base comparativa ni CSP de Fase 4.
+
+### Dependencias
+
+```text
+Migración + RLS
+├── Auth por enlace mágico + organización
+├── Almacén Supabase + selección de modo
+└── Repositorio servidor
+    ├── Email Resend + modo prueba
+    ├── Reserva idempotente + envío diario
+    │   ├── Endpoint cron + función Netlify
+    │   └── Enviar ahora + historial
+    └── Tokens con hash + portal del deudor
+```
+
+### Cortes verticales
+
+1. **Base multiempresa:** migración completa, índices, función de alta inicial, permisos y RLS para todas las tablas.
+2. **Acceso:** clientes Supabase separados por entorno, Proxy de sesión, enlace mágico, callback y cierre de sesión.
+3. **Estado remoto:** `almacenSupabase` con validación Zod, carga/guardado normalizado y elección automática frente al almacén local.
+4. **Canal y ejecución:** adaptador Resend con texto/HTML, `reply_to`, redirección de prueba, reserva atómica e historial.
+5. **Automatización:** cron con Bearer secret, fecha Montevideo, organizaciones activas y función programada de Netlify.
+6. **Envío explícito:** botón posterior a la vista previa, activación de la organización, feedback y recarga del historial.
+7. **Portal:** token aleatorio de 32 bytes, hash SHA-256, vencimiento, página sin caché ni indexación y acciones notificadas al dueño.
+8. **Entrega:** pruebas de idempotencia, guía manual de RLS y migraciones, despliegue Netlify, SPEC/registro y controles finales.
+
+### Decisiones
+
+- El secreto de Supabase vive en un cliente administrativo exclusivo del servidor; el navegador usa únicamente URL y clave publicable bajo RLS.
+- La organización nace inactiva y el primer “Enviar ahora”, después de la vista previa, fija `activada_el`; así el cron nunca estrena una secuencia sin una acción explícita.
+- `envios` conserva una fila por deuda y canal, unida por `mensaje_id` cuando el mensaje agrupa varias deudas; el índice parcial es la autoridad de idempotencia.
+- El adaptador de email usa la API HTTP de Resend para mantener dependencias mínimas; guarda el id del proveedor y envía texto plano más HTML escapado.
+- La página pública usa el token solo en la URL; la base guarda únicamente SHA-256 y todas sus consultas pasan por el cliente administrativo del servidor.
+- Las migraciones se entregan como archivos y no se aplican a la base remota.
+
+### Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|---|---|
+| Una corrida se corta tras reservar | Estados `enviando/enviado/error`, índice parcial y reintento solo de errores. |
+| Fuga entre organizaciones | RLS en cada tabla, función privada de membresías, permisos mínimos y guía manual con dos usuarios. |
+| El secreto llega al bundle | Módulo `server-only`, nombre sin `NEXT_PUBLIC_` y ninguna importación desde componentes cliente. |
+| Escrituras remotas parciales | Validar antes, guardar por entidades con claves estables y recargar el estado ante error. |
+| Un enlace público expone otras cuentas | Búsqueda por hash en servidor y consultas restringidas al único `deudor_id` asociado. |
+| Netlify supera el tiempo máximo | Función liviana que solo invoca el endpoint; el endpoint procesa idempotentemente. |
+
+### Verificación
+
+- Tests focalizados de modo prueba, token, acciones públicas, adaptación Supabase e idempotencia.
+- `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`.
+- Revisión manual de `/acceso`, `/envios` y `/p/[token]` en 1440 px y 390 px.
+
+### Fuera de alcance
+
+Canal y webhook de WhatsApp, API de pagos, claves consumibles, línea base del panel, CSP y pulido final de portfolio (Fase 4).

@@ -394,16 +394,27 @@ Presentación:
 - [x] Datos de ejemplo coherentes: los datos de pago dicen "a nombre de Mi negocio" y el negocio se llama "RAON Demo".
 
 ### Fase 3 — Cuentas, envíos reales por mail y envío diario
-- [ ] Migraciones con todas las tablas, índice único parcial de `envios` y RLS
-- [ ] Login por enlace mágico y creación de organización
-- [ ] `almacenSupabase`; la app elige local o Supabase según las variables
-- [ ] Canal email con Resend y `MODO_PRUEBA`
-- [ ] `/api/cron/cobranza` con `CRON_SECRET` y la función programada de Netlify que lo llama de lunes a viernes
-- [ ] "Enviar ahora" con vista previa e historial de envíos por deudor
-- [ ] Enlace del deudor `/p/[token]` con "Ya pagué" y "Quiero coordinar"
-- [ ] Test de idempotencia
-- [ ] Tests de RLS (pgTAP) o guía de prueba manual en el README
-- [ ] README: mantener el deploy de la demo en Vercel y sumar el deploy de la versión con cuentas en Netlify, con las variables de entorno de la Fase 3 y cómo probar la función programada
+- [x] Migraciones con todas las tablas, índice único parcial de `envios` y RLS
+- [x] Login por enlace mágico y creación de organización
+- [x] `almacenSupabase`; la app elige local o Supabase según las variables
+- [x] Canal email con Resend y `MODO_PRUEBA`
+- [x] `/api/cron/cobranza` con `CRON_SECRET` y la función programada de Netlify que lo llama de lunes a viernes
+- [x] "Enviar ahora" con vista previa e historial de envíos por deudor
+- [x] Enlace del deudor `/p/[token]` con "Ya pagué" y "Quiero coordinar"
+- [x] Test de idempotencia
+- [x] Tests de RLS (pgTAP) o guía de prueba manual en el README
+- [x] README: mantener el deploy de la demo en Vercel y sumar el deploy de la versión con cuentas en Netlify, con las variables de entorno de la Fase 3 y cómo probar la función programada
+
+#### Correcciones de la revisión de la Fase 3 (2026-11-28)
+La migración `202611280001_fase3.sql` **ya está aplicada** en el proyecto `raon-cobranza`: no la edites. Los cambios de base van en una migración nueva, `supabase/migrations/202611280002_correcciones_fase3.sql`.
+- [ ] **Índice de idempotencia por organización.** Hoy es `(deuda_id, etapa, canal)` y los ids de deuda vienen de las planillas, así que se repiten entre negocios: probado en la base, si el negocio A ya mandó el aviso "vencido" de su deuda `1`, el aviso "vencido" de la deuda `1` del negocio B queda bloqueado para siempre. Reemplazarlo por un índice único en `(organizacion_id, deuda_id, etapa, canal)` con `where estado <> 'error' and etapa <> 'estado_cuenta'` (el estado de cuenta no es una etapa y se puede mandar más de una vez).
+- [ ] **Solo lectura desde el navegador en `envios`, `enlaces_deudor`, `eventos`, `claves_api` y `miembros`.** Probado: hoy un usuario puede borrar filas de `envios` desde el navegador, y eso borra el registro que impide mandar dos veces el mismo aviso; también puede agregar a cualquier usuario a su organización o cambiarle el rol. Dejar a `authenticated` solo `select` en esas tablas (y quitar las políticas de insert/update/delete); las escrituras las hace el servidor con la clave secreta.
+- [ ] **`asegurar_organizacion` sin acceso anónimo:** `revoke execute ... from anon` (lo marca el asesor de seguridad de Supabase).
+- [ ] **`MODO_PRUEBA` seguro por defecto.** Hoy, si la variable falta, se mandan mails reales a los deudores. Una sola función `modoPruebaActivo()` que devuelve `false` **solo** si `MODO_PRUEBA=false`; usarla en el envío diario, "Enviar ahora" y el aviso al dueño del portal. Test.
+- [ ] **Acceso solo por invitación.** Hoy cualquiera puede crearse una cuenta y mandar mails desde el dominio de RAON a cualquier dirección. `signInWithOtp` con `shouldCreateUser: false`; si el email no tiene cuenta, mostrar "Este email no tiene acceso. Escribinos para activarlo." El README explica cómo invitar a un cliente desde Supabase (Authentication → Users → Invite user) y que hay que apagar "Allow new users to sign up".
+- [ ] **Redirección después del login.** `next=/\otro-sitio.com` pasa la validación actual y manda al usuario a otro dominio (los navegadores leen `\` como `/`). Aceptar `next` solo si, resuelto con `new URL(next, request.url)`, tiene el mismo origen; si no, `/panel`. Test con `/\evil.example` y `//evil.example`.
+- [ ] **`CRON_SECRET` comparado en tiempo constante** (sección 17): comparar los SHA-256 de los dos valores con `timingSafeEqual`. Test.
+- [ ] **Portal del deudor sin avisos repetidos.** Hoy cada clic en "Ya pagué" o "Quiero coordinar" le manda otro mail al dueño. Mandarlo solo si la acción cambió algo (alguna deuda pasó a `pago_informado` o el deudor no estaba pausado); si no, responder bien sin mandar nada. Test.
 
 ### Fase 4 — WhatsApp, API de pagos y pulido de portfolio
 - [ ] Canal WhatsApp detrás de `WHATSAPP_ENABLED` con plantillas
@@ -451,3 +462,8 @@ Presentación:
 - Hecho: la regla de atraso dejó de mostrar un eje de días que no coincidía con los segmentos y ahora nombra el aviso de cada tramo; conserva la proporción por cantidad en escritorio y apila los cinco tramos en el celular. El atraso usa singular y plural y, cuando la deuda está pagada, se calcula hasta `pagadaEl` en vez de seguir creciendo con la fecha actual. La tabla alinea los nombres a la izquierda y convierte cada deuda en una fila apilada, etiquetada y con acciones de 44 px en móvil. La landing compacta el cierre y la tarjeta del hero, y sus botones ya no llevan flecha. La muestra usa “RAON Demo” también como titular de los datos de pago. Se revisaron `/`, `/panel`, `/importar`, `/envios` y `/configuracion` a 1440 y 390 px; la compuerta visual terminó en `GATE: PASS`. Pasan lint, typecheck, 64 tests y build.
 - Decisiones: una deuda pagada en fecha, antes del vencimiento o sin `pagadaEl` muestra “—”; solo un pago posterior muestra “Pagó con N día(s)”. La tabla conserva su semántica `table` y cambia únicamente su presentación en móvil mediante encabezados visibles por celda; así no duplica datos ni lógica. Los tramos mantienen su peso real en escritorio y se apilan en móvil para que ninguno quede cortado.
 - Probar a mano: en el panel, seleccionar cada tramo y confirmar que filtra la tabla; revisar una deuda con un día, otra con varios y las dos pagadas de la muestra; a 390 px comprobar que los cinco tramos, todas las etiquetas de cada deuda y todas sus acciones sean visibles sin desplazamiento horizontal; cargar la demo con almacenamiento limpio y verificar “a nombre de RAON Demo” en Configuración y en la vista previa de Envíos; recorrer los tres botones de la landing y confirmar que abran la demo o el diálogo de reemplazo según corresponda.
+
+### Fase 3 — 2026-11-28
+- Hecho: se agregó la migración versionada con las nueve tablas, relaciones, alta inicial, índice parcial de idempotencia y RLS; no se aplicó a ninguna base remota. La app ahora ofrece acceso por enlace mágico, organización por cuenta, cierre de sesión y almacén Supabase seleccionado por las variables públicas, manteniendo intacto el almacén local. Se implementaron email real por Resend con texto, HTML, `reply_to`, id de proveedor y `MODO_PRUEBA`; reserva antes del proveedor, actualización de deudas solo al éxito, endpoint de cron autenticado y función Netlify de lunes a viernes a las 12:00 UTC. “Enviar ahora” reutiliza esa ejecución, activa la organización al primer clic y recarga el historial. `/p/[token]` usa 32 bytes aleatorios, guarda solo SHA-256, vence a los 60 días, evita caché/indexación/referencias y permite informar pago o pedir coordinación con notificación al dueño. Se añadieron valores falsos a `.env.example`, guía de migraciones/RLS/Netlify en README y 11 tests focalizados; pasan lint, typecheck, 75 tests y build. `/acceso` y la regresión de `/envios` se revisaron a 1440 y 390 px; la compuerta visual terminó en `GATE: PASS`.
+- Decisiones: `SUPABASE_SECRET_KEY` queda en módulos `server-only` y el navegador usa únicamente URL y clave publicable bajo RLS; la organización nace inactiva y solo el primer “Enviar ahora” habilita el cron. En Fase 3 el modo cuenta calcula y envía únicamente email, aunque la demo local conserva WhatsApp manual. Un mensaje agrupado reserva una fila por deuda bajo un mismo `mensaje_id`; los errores quedan reintentables y una reserva existente se omite. Resend se integra por HTTP para no sumar otra dependencia. Los enlaces públicos se consultan por hash con el cliente administrativo. La comprobación RLS quedó como guía manual porque las migraciones no debían aplicarse a la base remota.
+- Probar a mano: aplicar la migración primero en un proyecto de ensayo y ejecutar la guía RLS con dos usuarios y dos organizaciones; configurar en Supabase las URLs de retorno y confirmar enlace mágico, alta de organización, cierre de sesión, importación, recarga y aislamiento. Con `MODO_PRUEBA=true`, revisar destinatario y asunto redirigidos, ejecutar “Enviar ahora”, comprobar Resend e historial y repetir la corrida para verificar que no duplica; probar el cron sin secreto, con secreto y desde **Run now** de Netlify. Abrir un enlace `/p/[token]` en una ventana privada, usar “Ya pagué” y “Quiero coordinar”, confirmar los cambios y el email al dueño, y probar un token alterado o vencido. Revisar `/acceso`, `/envios` y un portal válido a 1440 y 390 px antes de desactivar el modo prueba. Mantener `WHATSAPP_ENABLED=false` hasta la Fase 4.

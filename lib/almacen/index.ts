@@ -34,7 +34,7 @@ export const configCobranzaSchema = z.object({
 });
 const plantillaSchema = z.object({ asunto: z.string(), cuerpo: z.string(), whatsapp: z.string() });
 const plantillasSchema = z.object({ previo: plantillaSchema, vencido: plantillaSchema, aviso2: plantillaSchema, aviso3: plantillaSchema, humano: plantillaSchema, gracias: plantillaSchema });
-const registroSchema = z.object({ id: z.string(), deudorId: z.string(), deudaIds: z.array(z.string()), etapa: z.enum(["previo", "vencido", "aviso2", "aviso3", "humano", "gracias", "estado_cuenta"]), canal: z.enum(["email", "whatsapp"]), para: z.string(), asunto: z.string().optional(), cuerpo: z.string(), estado: z.literal("marcado"), creadoEl: z.string() });
+const registroSchema = z.object({ id: z.string(), deudorId: z.string(), deudaIds: z.array(z.string()), etapa: z.enum(["previo", "vencido", "aviso2", "aviso3", "humano", "gracias", "estado_cuenta"]), canal: z.enum(["email", "whatsapp"]), para: z.string(), asunto: z.string().optional(), cuerpo: z.string(), estado: z.enum(["marcado", "enviando", "enviado", "error"]), paraOriginal: z.string().optional(), error: z.string().optional(), idProveedor: z.string().optional(), creadoEl: z.string() });
 
 export const estadoCobranzaSchema: z.ZodType<EstadoCobranza> = z.object({ version: z.literal(1), datosEjemplo: z.boolean().default(false), deudores: z.array(deudorSchema), deudas: z.array(deudaSchema), config: configCobranzaSchema, plantillas: plantillasSchema, plantillaEstadoCuenta: z.object({ asunto: z.string(), cuerpo: z.string() }).default({ asunto: "Estado de cuenta — {negocio}", cuerpo: "Hola {nombre}:\n\nTe enviamos tu estado de cuenta:\n{detalle}\n\nPodés pagar a: {datos_pago}\nVer el detalle o avisarnos que ya pagaste: {enlace}{pie}" }), historial: z.array(registroSchema), actualizadoEl: fechaSchema });
 
@@ -54,14 +54,18 @@ export function crearEstadoVacio(hoy: string): EstadoCobranza {
 
 export interface ResultadoLectura { estado: EstadoCobranza | null; aviso?: string }
 export interface ResultadoEscritura { guardado: boolean; aviso?: string }
-export interface Almacen { leer(): ResultadoLectura; guardar(estado: EstadoCobranza): ResultadoEscritura; borrar(): void }
+export interface Almacen {
+  leer(): Promise<ResultadoLectura>;
+  guardar(estado: EstadoCobranza): Promise<ResultadoEscritura>;
+  borrar(): Promise<void>;
+}
 interface StorageMinimo { getItem(clave: string): string | null; setItem(clave: string, valor: string): void; removeItem(clave: string): void }
 
 export function crearAlmacenLocal(storage?: StorageMinimo): Almacen {
   let memoria: EstadoCobranza | null = null;
   let disponible = Boolean(storage);
   return {
-    leer() {
+    async leer() {
       if (!disponible || !storage) return { estado: memoria, aviso: avisoMemoria() };
       try {
         const crudo = storage.getItem(CLAVE_ALMACEN);
@@ -79,7 +83,7 @@ export function crearAlmacenLocal(storage?: StorageMinimo): Almacen {
         return { estado: memoria, aviso: avisoMemoria() };
       }
     },
-    guardar(estado) {
+    async guardar(estado) {
       memoria = limitarHistorial(estadoCobranzaSchema.parse(estado));
       if (!disponible || !storage) return { guardado: false, aviso: avisoMemoria() };
       try {
@@ -90,7 +94,7 @@ export function crearAlmacenLocal(storage?: StorageMinimo): Almacen {
         return { guardado: false, aviso: avisoMemoria() };
       }
     },
-    borrar() {
+    async borrar() {
       memoria = null;
       try { storage?.removeItem(CLAVE_ALMACEN); } catch { disponible = false; }
     },

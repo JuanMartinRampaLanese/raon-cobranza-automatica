@@ -228,3 +228,73 @@
 - [x] `npm run build`.
 - [x] Revisar `/`, `/panel`, `/importar`, `/envios` y `/configuracion` a 1440 px y 390 px.
 - [x] Marcar el bloque de pulido en `SPEC.md` y registrar qué se hizo y qué probar a mano.
+
+# Fase 3 — Lista de trabajo
+
+## Tarea 26: Esquema multiempresa y RLS
+
+- [x] Crear las nueve tablas de la SPEC con claves, relaciones e índices por organización.
+- [x] Agregar el índice único parcial de `envios` y la función segura de alta de organización.
+- [x] Habilitar RLS y permisos por membresía en todas las tablas.
+
+**Verificación:** inspección SQL y guía manual con dos usuarios y dos organizaciones.
+
+## Tarea 27: Autenticación por enlace mágico
+
+- [x] Crear clientes Supabase de navegador, servidor y administración sin mezclar claves.
+- [x] Implementar acceso, callback PKCE, refresco de sesión, protección de rutas y salida.
+- [x] Crear la organización y el miembro dueño en el primer ingreso.
+
+**Verificación:** pruebas de helpers y flujo manual con un email de prueba.
+
+## Tarea 28: Almacén Supabase
+
+- [x] Volver asíncrona la interfaz de almacén sin romper `localStorage`.
+- [x] Cargar y guardar estado normalizado con Zod y RLS.
+- [x] Elegir almacén local o Supabase según las dos variables públicas.
+
+**Verificación:** tests con cliente falso y regresión completa del almacén local.
+
+## Punto de control: cuenta conectada
+
+- [x] Typecheck y tests focalizados aprobados.
+- [x] Demo local sin Supabase conserva su comportamiento.
+
+## Tarea 29: Email e idempotencia
+
+- [x] Implementar Resend con texto/HTML, `reply_to` e id del proveedor.
+- [x] Redirigir destinatario y asunto con `MODO_PRUEBA`.
+- [x] Reservar filas de envío antes de llamar al canal y actualizar deuda solo al éxito.
+- [x] Probar que dos ejecuciones iguales producen un solo envío.
+
+## Tarea 30: Cron y Netlify
+
+- [x] Proteger `GET /api/cron/cobranza` con `CRON_SECRET`.
+- [x] Procesar organizaciones activas con la fecha de Montevideo.
+- [x] Agregar `netlify/functions/cobranza-diaria.mts` a las 12:00 UTC de lunes a viernes.
+
+**Verificación:** 401 sin secreto, ejecución focalizada y función invocable manualmente.
+
+## Tarea 31: Enviar ahora e historial
+
+- [x] Conectar la vista previa a una ruta autenticada que reutiliza la ejecución diaria.
+- [x] Activar la organización únicamente tras la acción explícita.
+- [x] Mostrar progreso, resultado y recargar historial real por deudor.
+
+## Tarea 32: Portal del deudor
+
+- [x] Generar tokens de 32 bytes, guardar solo SHA-256 y vencerlos a los 60 días.
+- [x] Mostrar únicamente las deudas del token con encabezados sin caché, referencia ni indexación.
+- [x] Implementar “Ya pagué” y “Quiero coordinar” con Zod, evento y mail al dueño.
+
+**Verificación:** pruebas de hash, alcance de datos y ambas acciones.
+
+## Tarea 33: Documentación y entrega
+
+- [x] Agregar valores falsos de Fase 3 a `.env.example`.
+- [x] Documentar migraciones, RLS, Netlify, variables y prueba de la función programada.
+- [x] Marcar la Fase 3 y escribir el Registro de avances en `SPEC.md`.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.

@@ -12,30 +12,30 @@ class StorageFalso {
 }
 
 describe("almacén local", () => {
-  it("valida al leer y descarta datos corruptos", () => {
+  it("valida al leer y descarta datos corruptos", async () => {
     const storage = new StorageFalso();
     storage.datos.set(CLAVE_ALMACEN, JSON.stringify({ version: 1, deudas: "mal" }));
-    const resultado = crearAlmacenLocal(storage).leer();
+    const resultado = await crearAlmacenLocal(storage).leer();
     expect(resultado.estado).toBeNull();
     expect(resultado.aviso).toContain("no eran válidos");
   });
 
-  it("continúa en memoria cuando localStorage falla", () => {
+  it("continúa en memoria cuando localStorage falla", async () => {
     const storage = new StorageFalso();
     storage.falla = true;
     const almacen = crearAlmacenLocal(storage);
     const estado = crearDatosEjemplo("2026-11-24");
-    expect(almacen.guardar(estado).guardado).toBe(false);
-    expect(almacen.leer().estado).toEqual(estado);
+    expect((await almacen.guardar(estado)).guardado).toBe(false);
+    expect((await almacen.leer()).estado).toEqual(estado);
   });
 
-  it("migra datos v1 anteriores agregando plantilla y marca de datos propios", () => {
+  it("migra datos v1 anteriores agregando plantilla y marca de datos propios", async () => {
     const storage = new StorageFalso();
     const anterior = { ...crearDatosEjemplo("2026-11-24") } as Record<string, unknown>;
     delete anterior.plantillaEstadoCuenta;
     delete anterior.datosEjemplo;
     storage.datos.set(CLAVE_ALMACEN, JSON.stringify(anterior));
-    const leido = crearAlmacenLocal(storage).leer().estado;
+    const leido = (await crearAlmacenLocal(storage).leer()).estado;
     expect(leido?.plantillaEstadoCuenta.asunto).toContain("Estado de cuenta");
     expect(leido?.datosEjemplo).toBe(false);
   });

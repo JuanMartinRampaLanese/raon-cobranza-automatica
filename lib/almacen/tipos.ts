@@ -11,7 +11,10 @@ export interface RegistroEnvio {
   para: string;
   asunto?: string;
   cuerpo: string;
-  estado: "marcado";
+  estado: "marcado" | "enviando" | "enviado" | "error";
+  paraOriginal?: string;
+  error?: string;
+  idProveedor?: string;
   creadoEl: string;
 }
 
