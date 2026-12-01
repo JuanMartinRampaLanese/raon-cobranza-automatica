@@ -21,6 +21,9 @@ describe("acceso por invitación", () => {
     expect(mensajeErrorAcceso({ code: "signup_disabled" })).toBe(
       MENSAJE_SIN_ACCESO,
     );
+    expect(mensajeErrorAcceso({ code: "otp_disabled" })).toBe(
+      MENSAJE_SIN_ACCESO,
+    );
     expect(mensajeErrorAcceso({ code: "request_timeout" })).toContain(
       "intentá de nuevo",
     );

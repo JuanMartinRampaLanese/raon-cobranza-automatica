@@ -9,7 +9,11 @@ export function crearOpcionesOtp(emailRedirectTo: string) {
 }
 
 export function mensajeErrorAcceso(error: { code?: string }): string {
-  if (error.code === "user_not_found" || error.code === "signup_disabled") {
+  if (
+    error.code === "user_not_found" ||
+    error.code === "signup_disabled" ||
+    error.code === "otp_disabled"
+  ) {
     return MENSAJE_SIN_ACCESO;
   }
   return "No pudimos mandar el enlace. Revisá el email e intentá de nuevo.";

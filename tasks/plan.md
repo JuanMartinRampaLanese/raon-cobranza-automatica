@@ -301,3 +301,25 @@ Portal idempotente → actualización condicional → evento + email
 ### Fuera de alcance
 
 No se implementan ítems de Fase 4, no se cambia la arquitectura de Supabase, no se aplican migraciones remotas y no se rediseñan las pantallas.
+
+## Correcciones de la prueba manual — 2026-12-01
+
+### Alcance
+
+Implementar únicamente los dos ítems del bloque “Correcciones de la prueba manual (2026-12-01)” de `SPEC.md`: permitir que el primer cambio de Configuración nazca de una copia del estado cargado y reconocer `otp_disabled` como email sin acceso.
+
+### Cortes verticales
+
+1. **Configuración editable:** inicializar el primer cambio desde una copia de `estado`, revisar el repositorio por el mismo patrón y probar en el componente que editar “Nombre del negocio” y guardar entrega el valor nuevo.
+2. **Acceso sin cuenta:** mapear `otp_disabled` al mensaje específico existente y cubrir el código real de Supabase en el test del helper.
+3. **Entrega:** marcar la SPEC, registrar pruebas manuales y ejecutar lint, typecheck, suite completa y build.
+
+### Decisiones
+
+- El borrador sigue siendo perezoso: se crea al primer cambio, sin sincronizar cada actualización remota sobre ediciones locales sin guardar.
+- El test de Configuración se ejecuta en DOM y verifica la llamada final a `actualizar`, no solo una función auxiliar.
+- No se altera el guardado del proveedor: su guarda evita mutaciones funcionales antes de que termine la carga inicial y no comparte el defecto del formulario.
+
+### Fuera de alcance
+
+No se rediseñan pantallas, no se cambian otros flujos de autenticación y no se implementa ningún ítem de Fase 4.

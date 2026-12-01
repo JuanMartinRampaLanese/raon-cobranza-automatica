@@ -45,7 +45,11 @@ export default function Configuracion() {
   if (!estado || !borrador) return <main className="pagina"><p>Cargando configuración…</p></main>;
 
   function cambiar(transformar: (actual: EstadoCobranza) => EstadoCobranza) {
-    setBorrador((actual) => actual ? transformar(actual) : actual);
+    const estadoInicial = estado;
+    if (!estadoInicial) return;
+    setBorrador((actual) =>
+      transformar(actual ?? structuredClone(estadoInicial)),
+    );
     setSucio(true);
     setGuardado(false);
     setErrores([]);

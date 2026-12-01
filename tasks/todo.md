@@ -337,3 +337,25 @@
 - [x] `npm test`.
 - [x] `npm run build`.
 - [x] Marcar `SPEC.md` y registrar qué se hizo, decisiones y pruebas manuales.
+
+# Correcciones de la prueba manual — 2026-12-01
+
+## Tarea 38: Configuración editable
+
+- [x] Crear el borrador desde una copia del estado ante el primer cambio.
+- [x] Revisar otros formularios por el mismo patrón y limitar el arreglo al caso defectuoso.
+- [x] Probar en el componente que se puede escribir “Nombre del negocio”, guardar y recibir el valor nuevo.
+
+## Tarea 39: Código real de acceso
+
+- [x] Tratar `otp_disabled` como email sin acceso.
+- [x] Cubrir el código real de Supabase con una prueba.
+
+## Punto de control: prueba manual corregida
+
+- [x] Tests focalizados de las dos correcciones.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.
+- [x] Marcar `SPEC.md` y registrar qué se hizo y qué probar a mano.
