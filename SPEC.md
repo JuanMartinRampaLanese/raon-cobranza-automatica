@@ -416,6 +416,10 @@ La migración `202611280001_fase3.sql` **ya está aplicada** en el proyecto `rao
 - [x] **`CRON_SECRET` comparado en tiempo constante** (sección 17): comparar los SHA-256 de los dos valores con `timingSafeEqual`. Test.
 - [x] **Portal del deudor sin avisos repetidos.** Hoy cada clic en "Ya pagué" o "Quiero coordinar" le manda otro mail al dueño. Mandarlo solo si la acción cambió algo (alguna deuda pasó a `pago_informado` o el deudor no estaba pausado); si no, responder bien sin mandar nada. Test.
 
+#### Correcciones de la prueba manual (2026-12-01)
+- [ ] **Configuración no deja editar ningún campo** (pasa también en la demo pública de Vercel). En `app/configuracion/page.tsx`, `cambiar` hace `setBorrador((actual) => actual ? transformar(actual) : actual)`, pero el borrador local arranca vacío, así que todos los cambios se descartan. El primer cambio tiene que partir de una copia de `estado`. Revisá si algún otro formulario usa el mismo patrón y corregilo también. Test de componente que escriba en "Nombre del negocio", guarde y verifique el valor nuevo.
+- [ ] **Mensaje de acceso con el código real de Supabase.** Cuando el email no tiene cuenta, Supabase responde `otp_disabled` ("Signups not allowed for otp"), no `user_not_found` ni `signup_disabled`, y la pantalla muestra el error genérico. Mostrar "Este email no tiene acceso. Escribinos para activarlo." también con `otp_disabled`. Test.
+
 ### Fase 4 — WhatsApp, API de pagos y pulido de portfolio
 - [ ] Canal WhatsApp detrás de `WHATSAPP_ENABLED` con plantillas
 - [ ] Webhook con verificación y firma, pausa automática y baja

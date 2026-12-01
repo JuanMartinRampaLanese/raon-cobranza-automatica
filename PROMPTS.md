@@ -62,6 +62,13 @@ Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y 
 Marcá en SPEC.md los ítems que quedaron hechos y escribí en "Registro de avances" qué hiciste, qué decidiste y qué tengo que probar a mano.
 ```
 
+### Correcciones de la prueba manual (2026-12-01)
+```
+Leé AGENTS.md y SPEC.md completos. Implementá SOLO los ítems de "Correcciones de la prueba manual (2026-12-01)" en SPEC.md. Cada corrección lleva su test.
+Antes de terminar, tienen que pasar npm run lint, npm run typecheck, npm test y npm run build.
+Marcá en SPEC.md los ítems que quedaron hechos y escribí en "Registro de avances" qué hiciste y qué tengo que probar a mano.
+```
+
 ### Fase 4 — WhatsApp, API de pagos y pulido
 ```
 Leé AGENTS.md y SPEC.md completos. Implementá SOLO la Fase 4 de SPEC.md.
