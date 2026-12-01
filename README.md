@@ -1,16 +1,76 @@
 # Cobranza automática RAON
 
-Recordatorios de cobro por email para pymes, con vista previa, historial, envío diario y una página privada para cada deudor.
+Recordatorios de cobro automáticos por mail: cobrá antes sin perseguir a nadie.
 
-> Estado: Fase 3. La demo pública funciona solo en el navegador. La versión con cuenta usa Supabase Auth/Postgres, Resend y una función programada de Netlify. WhatsApp real sigue deshabilitado hasta la Fase 4.
+[![CI](https://github.com/JuanMartinRampaLanese/raon-cobranza-automatica/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanMartinRampaLanese/raon-cobranza-automatica/actions/workflows/ci.yml)
 
-## Requisitos
+![Demo de la cobranza automática](docs/demo.gif)
 
-- Node.js 22 o posterior
-- npm
-- Para la versión con cuentas: proyectos propios de Supabase, Resend y Netlify
+## El problema
 
-## Correr la demo local
+- Perseguir pagos atrasados lleva horas de mensajes uno por uno, y siempre se escapa alguno.
+- Sin una secuencia clara, a algunos clientes se les escribe de más y a otros nunca.
+- El dueño no sabe cuánto tiene vencido ni a quién llamar primero.
+
+### Qué hace
+
+- Importa la planilla de deudas en CSV o Excel (también las que guarda Excel en español) y muestra un reporte de errores antes de guardar.
+- Manda el aviso que corresponde a cada deuda: 3 días antes del vencimiento, al día siguiente, a los 7 y a los 15 días. Si una persona tiene varias deudas, recibe un solo mensaje con su estado de cuenta.
+- A los 30 días deja de escribirle al deudor y le avisa al dueño que lo llame. Cuando la deuda se paga, le agradece y corta la secuencia.
+- Cada mail trae un enlace privado donde el deudor ve lo que debe y puede avisar **Ya pagué** o **Quiero coordinar**.
+- Un panel muestra cuánto hay pendiente y vencido, por tramo de atraso, con el historial de avisos de cada persona.
+- Solo manda en días hábiles (con los feriados de Uruguay), nunca repite un aviso y cada mensaje se puede revisar antes en una vista previa.
+
+## Demo en vivo
+
+**[raon-cobranza-automatica.vercel.app](https://raon-cobranza-automatica.vercel.app)**: datos inventados, sin login. Tocá **Probar con datos de ejemplo**. La demo no envía mensajes reales y guarda todo solo en tu navegador.
+
+## Cómo funciona
+
+La secuencia de avisos, según los días de atraso:
+
+```mermaid
+flowchart LR
+  P["3 días antes<br/>Recordatorio"] --> V["Día 1<br/>Aviso de vencido"]
+  V --> A2["Día 7<br/>Segundo aviso"]
+  A2 --> A3["Día 15<br/>Tercer aviso"]
+  A3 --> H["Día 30<br/>Alerta al dueño"]
+  PAGO(("Pagó")) -.-> G["Agradecimiento<br/>y fin de la secuencia"]
+```
+
+El envío diario de la versión con cuentas:
+
+```mermaid
+flowchart LR
+  C["Lunes a viernes, 09:00<br/>hora de Montevideo"] --> E["Endpoint del cron<br/>con secreto"]
+  E --> M["Motor: qué aviso<br/>le toca a cada deuda"]
+  M --> R["Reserva en la base<br/>con índice único"]
+  R --> S["Envío por mail<br/>con Resend"]
+  S --> U["La deuda avanza<br/>de etapa"]
+  R -. "ya enviado" .-> O["Se omite"]
+```
+
+## Decisiones técnicas
+
+- **Motor puro y testeado:** `lib/motor/` recibe la fecha de hoy como dato, no lee el reloj ni la base, y siempre devuelve lo mismo para la misma entrada. Los tests cubren cada etapa, sus límites, feriados y fines de semana.
+- **Idempotencia en la base:** cada aviso se reserva en Supabase antes de mandarlo. Un índice único por organización, deuda, etapa y canal impide que el mismo aviso salga dos veces, aunque el envío se ejecute de nuevo.
+- **Zona horaria fija:** "hoy" siempre se calcula en `America/Montevideo`, sin importar dónde corra el servidor.
+- **Modo prueba seguro por defecto:** si `MODO_PRUEBA` no vale exactamente `false`, todos los mails van a una casilla de prueba y el asunto indica a quién iban dirigidos.
+- **Una sola lógica para la app y n8n:** el mismo motor se empaqueta con esbuild como código para un nodo de n8n, para negocios que trabajan con Google Sheets.
+- **Montos en centavos:** el dominio usa enteros y recién formatea al mostrar (`$ 8.500,00`, `US$ 120,00`).
+
+## Seguridad y uso responsable
+
+- **Datos separados por negocio:** todas las tablas tienen RLS. Un negocio no puede leer ni modificar los datos de otro, y desde el navegador no se puede tocar el registro de envíos. Se probó en Supabase con dos organizaciones.
+- **Acceso solo por invitación:** nadie puede crearse una cuenta por su cuenta.
+- **Secretos solo en el servidor:** la clave secreta de Supabase, la de Resend y el secreto del cron nunca llegan al navegador.
+- **Enlaces del deudor:** cada enlace usa 32 bytes aleatorios, en la base se guarda solo su hash SHA-256, vence a los 60 días y la página no se indexa.
+- **Controles automáticos:** CI con lint, tipos, tests y build, gitleaks y CodeQL en cada push, y Dependabot semanal.
+- **Uso responsable:** los textos no tienen amenazas y siempre dicen "Si ya pagaste, ignorá este mensaje". Se manda solo en días hábiles y WhatsApp requiere consentimiento registrado. El diseño toma como marco la Ley 18.331 de protección de datos de Uruguay, sin afirmar certificaciones. Cada negocio es responsable de que las deudas cargadas sean correctas.
+
+Para reportar una vulnerabilidad, consultá [SECURITY.md](SECURITY.md).
+
+## Correr localmente
 
 ```bash
 npm ci
@@ -18,133 +78,69 @@ npm test
 npm run dev
 ```
 
-Sin las variables públicas de Supabase, abrí `http://localhost:3000` y usá **Probar con datos de ejemplo**. Con `NEXT_PUBLIC_DEMO_MODE=true`, la app guarda los datos inventados en `localStorage` bajo `raon-cobranza:v1` y no envía mensajes reales.
+Abrí `http://localhost:3000` y tocá **Probar con datos de ejemplo**. Sin las variables de Supabase, la app funciona en modo local y guarda los datos en el navegador.
 
-La simulación de consola sigue disponible:
+Para ver en la consola qué avisos saldrían un día determinado:
 
 ```bash
 npm run simular -- --archivo test-data/deudores.csv --fecha 2026-11-20
 ```
 
-## Variables de entorno
+Todo `test-data/` es inventado.
 
-Copiá `.env.example` a `.env.local` y reemplazá solo allí los valores falsos. `.env.local` está ignorado por Git. Nunca publiques `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` ni `CRON_SECRET`.
+### Versión con cuentas
 
-| Variable | Entorno | Uso |
+Para usarla con cuentas y mails reales, copiá `.env.example` a `.env.local` y completá solo ahí los valores reales. `.env.local` está ignorado por Git.
+
+| Variable | Dónde se usa | Para qué |
 |---|---|---|
-| `NEXT_PUBLIC_DEMO_MODE` | Navegador | `true` habilita los datos inventados cuando no hay cuenta. |
-| `NEXT_PUBLIC_SUPABASE_URL` | Navegador y servidor | URL del proyecto Supabase. |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Navegador y servidor | Clave publicable; el acceso a datos depende de RLS. |
-| `SUPABASE_SECRET_KEY` | Solo servidor | Cliente administrativo para cron, envíos y enlaces públicos. |
-| `RESEND_API_KEY` | Solo servidor | Envío de email. |
-| `EMAIL_FROM` | Solo servidor | Remitente verificado en Resend, por ejemplo `Cobranza <cobranza@tu-dominio.com>`. |
-| `MODO_PRUEBA` | Solo servidor | Seguro por defecto: redirige a `EMAIL_PRUEBA` salvo que el valor sea exactamente `false`. |
-| `EMAIL_PRUEBA` | Solo servidor | Casilla segura que recibe los emails de prueba. |
-| `CRON_SECRET` | Solo servidor | Secreto largo y aleatorio para el endpoint del cron. |
-| `APP_URL` | Solo servidor | Origen público usado en los enlaces `/p/[token]`. |
-| `WHATSAPP_ENABLED` | Solo servidor | Debe quedar en `false` durante la Fase 3. |
+| `NEXT_PUBLIC_DEMO_MODE` | Navegador | `true` muestra el aviso de demo y los datos de ejemplo. Solo para la demo pública. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Navegador y servidor | URL del proyecto de Supabase. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Navegador y servidor | Clave publicable; el acceso a los datos lo controla RLS. |
+| `SUPABASE_SECRET_KEY` | Solo servidor | Cron, envíos y página del deudor. |
+| `RESEND_API_KEY` | Solo servidor | Envío de mails. |
+| `EMAIL_FROM` | Solo servidor | Remitente de un dominio verificado en Resend, por ejemplo `Cobranza <cobranza@tu-dominio.com>`. |
+| `MODO_PRUEBA` | Solo servidor | Manda todo a `EMAIL_PRUEBA` salvo que valga exactamente `false`. |
+| `EMAIL_PRUEBA` | Solo servidor | Casilla que recibe los mails en modo prueba. |
+| `CRON_SECRET` | Solo servidor | Secreto largo y aleatorio para el envío diario. |
+| `APP_URL` | Solo servidor | Dirección pública que se usa en los enlaces del deudor. |
+| `WHATSAPP_ENABLED` | Solo servidor | Dejalo en `false`: el envío automático por WhatsApp todavía no está implementado. |
 
-Netlify aporta además `URL` automáticamente; la función programada lo usa para llamar al deploy activo. En local, `APP_URL=http://localhost:3000` es suficiente.
+**Supabase:**
 
-## Migraciones de Supabase
+1. Aplicá en orden las migraciones de `supabase/migrations/`, por ejemplo con `npx supabase link --project-ref TU_PROJECT_REF` y `npx supabase db push`.
+2. En **Authentication → Sign In / Providers**, apagá **Allow new users to sign up**.
+3. En **Authentication → URL Configuration**, configurá la URL del sitio y agregá `https://TU-SITIO/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
+4. Para dar acceso a un cliente: **Authentication → Users → Add user**, con su email. Después entra desde `/acceso` con un enlace de un solo uso.
 
-Las migraciones están versionadas y se aplican en orden:
+**Mail:** verificá en Resend el dominio de `EMAIL_FROM` y empezá siempre con `MODO_PRUEBA=true`. Cada negocio arranca inactivo: el primer **Enviar ahora** activa el envío diario.
 
-- `202611280001_fase3.sql`: base de Fase 3, ya aplicada en el proyecto `raon-cobranza`.
-- `202611280002_correcciones_fase3.sql`: corrige el índice multiempresa, deja las tablas sensibles en solo lectura para el navegador y revoca la función de alta al rol anónimo. Esta migración se entrega sin aplicar.
-
-Este repositorio **no aplica migraciones a la base remota automáticamente**. Antes de hacerlo, revisá el SQL y confirmá que seleccionaste el proyecto correcto.
-
-Para probarla en un Supabase local:
+**Deploy:** la demo pública está en Vercel, solo con `NEXT_PUBLIC_DEMO_MODE=true` y sin ningún secreto. La versión con cuentas se publica en Netlify con las variables de la tabla. La función `netlify/functions/cobranza-diaria.mts` llama al envío diario de lunes a viernes a las 12:00 UTC (09:00 en Montevideo). Para probarla, usá **Run now** en Netlify o:
 
 ```bash
-npx supabase start
-npx supabase db reset
+curl -H "Authorization: Bearer TU_CRON_SECRET" https://TU-SITIO/api/cron/cobranza
 ```
 
-Para aplicarla manualmente al proyecto remoto con Supabase CLI:
-
-```bash
-npx supabase login
-npx supabase link --project-ref TU_PROJECT_REF
-npx supabase migration list
-npx supabase db push
-```
-
-Después, en **Authentication → URL Configuration** de Supabase, configurá la URL del sitio y agregá como redirección permitida `https://TU-SITIO.netlify.app/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
-
-### Acceso solo por invitación
-
-La pantalla de acceso no crea usuarios: `signInWithOtp` usa `shouldCreateUser: false`. Para habilitar a un cliente:
-
-1. En Supabase, abrí **Authentication → Users → Invite user** e ingresá su email.
-2. Verificá que el enlace de invitación vuelva a `/auth/callback` del sitio correspondiente.
-3. En **Authentication → Providers → Email**, apagá **Allow new users to sign up** para bloquear altas públicas también del lado de Supabase.
-4. Probá un email no invitado: la app debe explicar que no tiene acceso y no debe crear un usuario.
-
-### Comprobación manual de RLS
-
-Hacé esta prueba con datos inventados después de aplicar la migración en un proyecto de ensayo:
-
-1. Invitá dos usuarios. Cada primer ingreso debe crear una organización y un miembro dueño distintos.
-2. Con el usuario A, importá una deuda. Confirmá que puede modificar sus filas de `organizaciones`, `deudores`, `deudas` y `plantillas`, pero no las de la organización B.
-3. Desde el navegador autenticado, intentá insertar, actualizar y borrar en `miembros`, `envios`, `enlaces_deudor`, `eventos` y `claves_api`: las tres operaciones deben fallar; `select` debe seguir limitado a la organización propia.
-4. Repetí con el usuario B y confirmá que no puede leer ni modificar las filas de A, aun conociendo sus identificadores.
-5. Desde un cliente anónimo con la clave publicable, confirmá que las consultas devuelven cero filas, las escrituras fallan y `asegurar_organizacion` no se puede ejecutar.
-6. Confirmá que el cron, el portal y “Enviar ahora” sí pueden escribir mediante `SUPABASE_SECRET_KEY`, que nunca se usa desde la consola del navegador.
-
-## Email real y modo prueba
-
-Verificá el dominio de `EMAIL_FROM` en Resend. Empezá siempre con:
-
-```dotenv
-MODO_PRUEBA=true
-EMAIL_PRUEBA=tu-casilla-segura@example.com
-```
-
-Si `MODO_PRUEBA` falta, está vacío o tiene cualquier valor distinto de `false`, el destinatario se reemplaza por `EMAIL_PRUEBA` y el asunto comienza con `[PRUEBA → destinatario-original]`. El destinatario original queda en el historial, pero no recibe el mensaje. Recién después de revisar la vista previa, el remitente, `reply-to`, texto y HTML, configurá el valor exacto `MODO_PRUEBA=false`.
-
-La organización nace inactiva. El primer clic explícito en **Enviar ahora** activa la ejecución diaria. El proceso reserva cada deuda, etapa y canal antes de llamar a Resend; una segunda corrida igual se omite por el índice de idempotencia.
-
-## Deploy de la demo en Vercel
-
-1. Importá el repositorio como proyecto Next.js y usá Node.js 22.
-2. Configurá solo `NEXT_PUBLIC_DEMO_MODE=true`; no agregues variables de Supabase, Resend ni secretos.
-3. Desplegá y revisá `/`, `/panel`, `/importar`, `/envios` y `/configuracion`.
-
-Así cada navegador conserva sus propios datos inventados y no existe ninguna ruta de envío real utilizable.
-
-## Deploy con cuentas en Netlify
-
-1. Conectá el repositorio, elegí Node.js 22 y dejá que Netlify detecte Next.js. El comando de build es `npm run build`.
-2. Agregá en Netlify las variables de Fase 3 de la tabla anterior. Usá la misma URL pública en `APP_URL`; no habilites `NEXT_PUBLIC_DEMO_MODE` ni WhatsApp.
-3. Aplicá la migración de Supabase manualmente siguiendo la sección anterior y configurá la redirección de Auth.
-4. Publicá el sitio. La función `netlify/functions/cobranza-diaria.mts` llama a `/api/cron/cobranza` de lunes a viernes a las 12:00 UTC (09:00 de Montevideo).
-5. Entrá por `/acceso`, importá datos inventados, revisá `/envios` y ejecutá primero **Enviar ahora** con `MODO_PRUEBA=true`.
-
-### Probar la función programada
-
-Las funciones programadas corren en deploys publicados. Para una prueba controlada, abrí la función `cobranza-diaria` en Netlify y usá **Run now**. También podés invocar el endpoint directamente:
-
-```bash
-curl -H "Authorization: Bearer TU_CRON_SECRET" https://TU-SITIO.netlify.app/api/cron/cobranza
-```
-
-Sin encabezado o con un secreto distinto debe responder `401`. Con el secreto correcto devuelve solo totales por corrida, sin datos personales. Repetí la llamada el mismo día y confirmá que informa los mensajes como omitidos, sin duplicarlos en Supabase ni en Resend.
-
-## Portal del deudor
-
-Cada email puede incluir un enlace `/p/[token]` válido por 60 días. La base guarda únicamente el hash SHA-256 del token. La página muestra solo las deudas de esa persona y permite **Ya pagué** o **Quiero coordinar**; ambas acciones cortan la secuencia correspondiente y notifican al dueño por email solo la primera vez que cambian el estado.
-
-Probá el enlace en una ventana privada. Confirmá también que un token alterado o vencido devuelve 404 y que la página no queda en el historial ni en el índice de un buscador.
+Sin el secreto correcto responde `401`. Si se llama dos veces el mismo día, la segunda vez informa los avisos como omitidos y no repite ninguno.
 
 ## Versión n8n
 
-Generá el código del nodo con `npm run build:n8n`. La guía y el workflow están en `n8n/README.md`.
+Para negocios que llevan las deudas en Google Sheets: `npm run build:n8n` genera `n8n/codigo-nodo.js` con el mismo motor, listo para pegar en un nodo Code. El workflow importable y la guía paso a paso están en [n8n/README.md](n8n/README.md).
 
-## Uso responsable
+## Roadmap
 
-Usá datos inventados durante las pruebas. Verificá deudas, identidad del remitente y textos antes de desactivar `MODO_PRUEBA`. WhatsApp solo puede usarse con consentimiento registrado y no está habilitado en esta fase. El negocio sigue siendo responsable por la finalidad, exactitud y seguridad de los datos personales bajo la Ley 18.331 de Uruguay.
+- Envío automático por WhatsApp con la API oficial de Meta y plantillas aprobadas.
+- API de pagos para marcar deudas pagadas desde otros sistemas, como la [conciliación bancaria de RAON](https://github.com/JuanMartinRampaLanese/raon-conciliacion-bancaria).
+- Links de pago (Mercado Pago, etc.) dentro del aviso.
+- Agente de WhatsApp que responda preguntas como "¿cuánto debo?" o "mandame la factura".
+- Subir el comprobante de pago desde la página del deudor.
+
+## Autor
+
+**RAON**: Juan Martín Rampa Lanese (JuanMa)
+
+- Web: [raon.uy](https://raon.uy)
+- Contacto: [contacto@raon.uy](mailto:contacto@raon.uy)
 
 ## Licencia
 
