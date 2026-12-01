@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { leerEstadoOrganizacion } from "@/lib/almacen/supabase";
+import { modoPruebaActivo } from "@/lib/canales/modo-prueba";
 import { prepararEmail } from "@/lib/canales/preparar-email";
 import { enviarConResend } from "@/lib/canales/resend";
 import {
@@ -93,7 +94,7 @@ export async function ejecutarCobranzaOrganizacion(
   });
 
   const repositorio = crearRepositorio(admin, organizacionId);
-  const modoPrueba = process.env.MODO_PRUEBA === "true";
+  const modoPrueba = modoPruebaActivo();
   const resumen = await procesarEnvios({
     envios: calculo.envios,
     actualizaciones: calculo.actualizaciones,

@@ -298,3 +298,42 @@
 - [x] `npm run typecheck`.
 - [x] `npm test`.
 - [x] `npm run build`.
+
+# Correcciones de la revisión de la Fase 3 — 2026-11-28
+
+## Tarea 34: Migración correctiva y RLS
+
+- [x] Crear `202611280002_correcciones_fase3.sql` sin modificar la migración aplicada.
+- [x] Reemplazar el índice por `(organizacion_id, deuda_id, etapa, canal)` excluyendo errores y estados de cuenta.
+- [x] Dejar `miembros`, `envios`, `enlaces_deudor`, `eventos` y `claves_api` en solo lectura para `authenticated` y revocar `asegurar_organizacion` a `anon`.
+
+**Verificación:** tests separados del índice, las políticas/permisos y el `revoke` de la función.
+
+## Tarea 35: Seguridad por defecto
+
+- [x] Centralizar `modoPruebaActivo()` y usarlo en cobranza diaria/manual y portal.
+- [x] Comparar `CRON_SECRET` mediante SHA-256 y `timingSafeEqual`.
+- [x] Cubrir ambos helpers con pruebas de valores ausentes, explícitos y erróneos.
+
+## Tarea 36: Acceso por invitación y redirección
+
+- [x] Usar `shouldCreateUser: false` y mostrar el mensaje específico para emails no invitados.
+- [x] Resolver `next` y aceptar únicamente destinos del mismo origen.
+- [x] Documentar invitaciones y deshabilitar altas públicas en Supabase.
+
+**Verificación:** tests de opciones OTP, mensaje de error y redirecciones internas/externas con barras normales e invertidas.
+
+## Tarea 37: Portal idempotente
+
+- [x] Detectar si la acción modificó deudas o al deudor.
+- [x] Crear evento y mandar email solo ante un cambio real.
+- [x] Probar primera acción y repetición sin evento ni notificación.
+
+## Punto de control: correcciones completas
+
+- [x] Tests focalizados de las ocho correcciones.
+- [x] `npm run lint`.
+- [x] `npm run typecheck`.
+- [x] `npm test`.
+- [x] `npm run build`.
+- [x] Marcar `SPEC.md` y registrar qué se hizo, decisiones y pruebas manuales.

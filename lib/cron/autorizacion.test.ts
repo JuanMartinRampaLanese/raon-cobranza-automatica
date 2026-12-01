@@ -8,6 +8,7 @@ describe("autorización del cron", () => {
     expect(cronAutorizado(null, "secreto")).toBe(false);
     expect(cronAutorizado("secreto", "secreto")).toBe(false);
     expect(cronAutorizado("Bearer otro", "secreto")).toBe(false);
+    expect(cronAutorizado("Bearer secreto-largo", "secreto")).toBe(false);
     expect(cronAutorizado("Bearer secreto", undefined)).toBe(false);
   });
 });

@@ -1,12 +1,15 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { configCobranzaSchema } from "@/lib/almacen";
+import { modoPruebaActivo } from "@/lib/canales/modo-prueba";
 import { prepararEmail } from "@/lib/canales/preparar-email";
 import { enviarConResend } from "@/lib/canales/resend";
-import { configCobranzaSchema } from "@/lib/almacen";
 import type { Deuda, Moneda } from "@/lib/dominio";
 import type { AccionPortal } from "@/lib/enlaces/accion";
+import { procesarAccionConEfectos } from "@/lib/enlaces/procesar-accion";
 import { hashTokenDeudor, tokenDeudorSchema } from "@/lib/enlaces/token";
 import { crearClienteSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -106,22 +109,49 @@ export async function registrarAccionPortal(
   const portal = await buscarPortalDeudor(token);
   if (!portal) return false;
   const admin = crearClienteSupabaseAdmin();
+  await procesarAccionConEfectos({
+    aplicarCambio: () => aplicarAccionPortal(admin, portal, accion),
+    registrarEvento: () => registrarEventoPortal(admin, portal, accion),
+    notificar: () => notificarAccionPortal(portal, accion),
+  });
+  return true;
+}
+
+async function aplicarAccionPortal(
+  admin: SupabaseClient,
+  portal: PortalDeudor,
+  accion: AccionPortal,
+): Promise<boolean> {
   if (accion.tipo === "pago_informado") {
     const actualizacion = await admin
       .from("deudas")
       .update({ estado: "pago_informado", actualizado_el: new Date().toISOString() })
       .eq("organizacion_id", portal.organizacionId)
       .eq("deudor_id", portal.deudorId)
-      .in("estado", ["pendiente", "pausada"]);
+      .in("estado", ["pendiente", "pausada"])
+      .select("id");
     if (actualizacion.error) throw new Error(actualizacion.error.message);
+    return z.array(z.object({ id: z.string() })).parse(actualizacion.data ?? [])
+      .length > 0;
   } else {
     const actualizacion = await admin
       .from("deudores")
       .update({ pausado: true, actualizado_el: new Date().toISOString() })
       .eq("organizacion_id", portal.organizacionId)
-      .eq("id", portal.deudorId);
+      .eq("id", portal.deudorId)
+      .eq("pausado", false)
+      .select("id");
     if (actualizacion.error) throw new Error(actualizacion.error.message);
+    return z.array(z.object({ id: z.string() })).parse(actualizacion.data ?? [])
+      .length > 0;
   }
+}
+
+async function registrarEventoPortal(
+  admin: SupabaseClient,
+  portal: PortalDeudor,
+  accion: AccionPortal,
+): Promise<void> {
   const evento = await admin.from("eventos").insert({
     organizacion_id: portal.organizacionId,
     deudor_id: portal.deudorId,
@@ -132,7 +162,12 @@ export async function registrarAccionPortal(
         : { deuda_ids: portal.deudas.map((deuda) => deuda.id) },
   });
   if (evento.error) throw new Error(evento.error.message);
+}
 
+async function notificarAccionPortal(
+  portal: PortalDeudor,
+  accion: AccionPortal,
+): Promise<void> {
   const asunto =
     accion.tipo === "pago_informado"
       ? `${portal.nombre} informó un pago`
@@ -153,7 +188,7 @@ export async function registrarAccionPortal(
       claves: [],
     },
     {
-      modoPrueba: process.env.MODO_PRUEBA === "true",
+      modoPrueba: modoPruebaActivo(),
       emailPrueba: process.env.EMAIL_PRUEBA,
     },
   );
@@ -162,5 +197,4 @@ export async function registrarAccionPortal(
     portal.emailDuenio,
     `evento-${crypto.randomUUID()}`,
   );
-  return true;
 }

@@ -249,3 +249,55 @@ Migración + RLS
 ### Fuera de alcance
 
 Canal y webhook de WhatsApp, API de pagos, claves consumibles, línea base del panel, CSP y pulido final de portfolio (Fase 4).
+
+## Correcciones de la revisión de la Fase 3 — 2026-11-28
+
+### Alcance
+
+Implementar únicamente los ocho ítems del bloque “Correcciones de la revisión de la Fase 3 (2026-11-28)” de `SPEC.md`: corregir idempotencia y permisos mediante una migración nueva, cerrar el acceso por invitación, hacer seguro por defecto el modo prueba, validar redirecciones, comparar el secreto del cron en tiempo constante y evitar avisos repetidos desde el portal. La migración aplicada `202611280001_fase3.sql` no se modifica ni se ejecuta contra la base remota.
+
+### Dependencias
+
+```text
+Migración correctiva
+├── índice por organización
+├── tablas sensibles solo lectura
+└── RPC sin acceso anónimo
+
+Helpers de seguridad
+├── modo prueba seguro → envío diario/manual + portal
+├── destino de login seguro → callback
+└── comparación constante → cron
+
+Acceso por invitación → formulario + README
+Portal idempotente → actualización condicional → evento + email
+```
+
+### Cortes verticales
+
+1. **Base y RLS:** crear `202611280002_correcciones_fase3.sql` con el índice por organización, exclusión de `estado_cuenta`, permisos/políticas de solo lectura y `revoke` explícito para `anon`; verificar cada corrección leyendo el SQL en tests.
+2. **Seguridad de servidor:** centralizar `modoPruebaActivo()` con valor seguro por defecto y usar SHA-256 + `timingSafeEqual` en el cron; cubrir valores ausentes, explícitos, válidos e inválidos.
+3. **Autenticación cerrada:** encapsular las opciones OTP con `shouldCreateUser: false`, traducir `user_not_found` al mensaje pedido y resolver `next` por URL/origen; probar invitación, `/\\evil.example`, `//evil.example` y destinos internos.
+4. **Portal sin repetición:** separar la orquestación “aplicar cambio → evento → email”; las actualizaciones devuelven si modificaron filas y, si no, la acción responde bien sin registrar ni notificar de nuevo.
+5. **Entrega:** actualizar README, checklist y registro; ejecutar pruebas focalizadas y luego lint, typecheck, suite completa y build.
+
+### Decisiones
+
+- Las tablas sensibles conservan `select` para la UI, pero las mutaciones quedan únicamente en el cliente administrativo del servidor.
+- `MODO_PRUEBA` se interpreta como seguro por defecto: solo el texto exacto `false` habilita destinatarios reales.
+- La redirección posterior al login se decide después de resolver el valor con `new URL`; la única autoridad es que el origen coincida con el de la solicitud.
+- Una acción repetida del portal no crea un segundo evento ni un segundo email porque no representa un cambio de estado nuevo.
+- Los tests SQL verifican la migración entregada, pero no sustituyen la prueba manual RLS en un proyecto de ensayo.
+
+### Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|---|---|
+| Romper la migración ya aplicada | Crear exclusivamente `202611280002_correcciones_fase3.sql` y confirmar que la anterior no aparece en el diff. |
+| Quitar permisos que usa el navegador legítimamente | Limitar el cambio a `miembros`, `envios`, `enlaces_deudor`, `eventos` y `claves_api`; `deudores`, `deudas`, `plantillas` y `organizaciones` conservan sus escrituras actuales. |
+| Confundir una falla de red con un usuario no invitado | Mostrar el mensaje de invitación solo para `user_not_found`/`signup_disabled`; conservar el error genérico recuperable para el resto. |
+| Notificar sin saber si una actualización cambió filas | Encadenar `.select("id")` a la actualización y decidir por la cantidad devuelta. |
+
+### Fuera de alcance
+
+No se implementan ítems de Fase 4, no se cambia la arquitectura de Supabase, no se aplican migraciones remotas y no se rediseñan las pantallas.

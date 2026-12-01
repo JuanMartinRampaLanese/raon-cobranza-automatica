@@ -2,13 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { configPorDefecto } from "@/lib/dominio";
+import { resolverRedireccionSegura } from "@/lib/auth/redireccion";
 import { hoyEnMontevideo } from "@/lib/fechas";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/servidor";
 
 const consultaSchema = z.object({
   code: z.string().min(1).optional(),
   token_hash: z.string().min(1).optional(),
-  type: z.string().optional(),
+  type: z.enum(["email", "invite", "magiclink"]).optional(),
   next: z.string().optional(),
 });
 
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
     ? await supabase.auth.exchangeCodeForSession(consulta.data.code)
     : await supabase.auth.verifyOtp({
         token_hash: consulta.data.token_hash!,
-        type: "email",
+        type: consulta.data.type ?? "email",
       });
   if (resultado.error) return NextResponse.redirect(errorUrl);
 
@@ -41,9 +42,7 @@ export async function GET(request: NextRequest) {
   });
   if (error) return NextResponse.redirect(errorUrl);
 
-  const siguiente =
-    consulta.data.next?.startsWith("/") && !consulta.data.next.startsWith("//")
-      ? consulta.data.next
-      : "/panel";
-  return NextResponse.redirect(new URL(siguiente, request.url));
+  return NextResponse.redirect(
+    resolverRedireccionSegura(consulta.data.next, request.url),
+  );
 }

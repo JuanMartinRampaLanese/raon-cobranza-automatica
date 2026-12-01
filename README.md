@@ -38,7 +38,7 @@ Copiá `.env.example` a `.env.local` y reemplazá solo allí los valores falsos.
 | `SUPABASE_SECRET_KEY` | Solo servidor | Cliente administrativo para cron, envíos y enlaces públicos. |
 | `RESEND_API_KEY` | Solo servidor | Envío de email. |
 | `EMAIL_FROM` | Solo servidor | Remitente verificado en Resend, por ejemplo `Cobranza <cobranza@tu-dominio.com>`. |
-| `MODO_PRUEBA` | Solo servidor | En `true`, redirige todos los emails a `EMAIL_PRUEBA`. |
+| `MODO_PRUEBA` | Solo servidor | Seguro por defecto: redirige a `EMAIL_PRUEBA` salvo que el valor sea exactamente `false`. |
 | `EMAIL_PRUEBA` | Solo servidor | Casilla segura que recibe los emails de prueba. |
 | `CRON_SECRET` | Solo servidor | Secreto largo y aleatorio para el endpoint del cron. |
 | `APP_URL` | Solo servidor | Origen público usado en los enlaces `/p/[token]`. |
@@ -48,7 +48,10 @@ Netlify aporta además `URL` automáticamente; la función programada lo usa par
 
 ## Migraciones de Supabase
 
-La migración está versionada en `supabase/migrations/202611280001_fase3.sql`. Crea las nueve tablas de la SPEC, relaciones, el índice único parcial de envíos, la función de alta inicial y las políticas RLS.
+Las migraciones están versionadas y se aplican en orden:
+
+- `202611280001_fase3.sql`: base de Fase 3, ya aplicada en el proyecto `raon-cobranza`.
+- `202611280002_correcciones_fase3.sql`: corrige el índice multiempresa, deja las tablas sensibles en solo lectura para el navegador y revoca la función de alta al rol anónimo. Esta migración se entrega sin aplicar.
 
 Este repositorio **no aplica migraciones a la base remota automáticamente**. Antes de hacerlo, revisá el SQL y confirmá que seleccionaste el proyecto correcto.
 
@@ -70,15 +73,25 @@ npx supabase db push
 
 Después, en **Authentication → URL Configuration** de Supabase, configurá la URL del sitio y agregá como redirección permitida `https://TU-SITIO.netlify.app/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
 
+### Acceso solo por invitación
+
+La pantalla de acceso no crea usuarios: `signInWithOtp` usa `shouldCreateUser: false`. Para habilitar a un cliente:
+
+1. En Supabase, abrí **Authentication → Users → Invite user** e ingresá su email.
+2. Verificá que el enlace de invitación vuelva a `/auth/callback` del sitio correspondiente.
+3. En **Authentication → Providers → Email**, apagá **Allow new users to sign up** para bloquear altas públicas también del lado de Supabase.
+4. Probá un email no invitado: la app debe explicar que no tiene acceso y no debe crear un usuario.
+
 ### Comprobación manual de RLS
 
 Hacé esta prueba con datos inventados después de aplicar la migración en un proyecto de ensayo:
 
-1. Creá dos usuarios por enlace mágico. Cada primer ingreso debe crear una organización y un miembro dueño distintos.
-2. Con el usuario A, importá una deuda. Abrí el cliente SQL o la app con su sesión y comprobá que ve y modifica solo las filas de su organización en `organizaciones`, `miembros`, `deudores`, `deudas`, `plantillas` y `envios`.
-3. Repetí con el usuario B. Confirmá que no puede leer, actualizar ni borrar las filas de A, aun conociendo sus identificadores.
-4. Desde un cliente anónimo con la clave publicable, confirmá que las consultas devuelven cero filas y que las escrituras fallan por RLS.
-5. Confirmá que `enlaces_deudor`, `eventos` y `claves_api` tampoco cruzan organizaciones. La clave secreta se prueba únicamente desde rutas de servidor y nunca desde la consola del navegador.
+1. Invitá dos usuarios. Cada primer ingreso debe crear una organización y un miembro dueño distintos.
+2. Con el usuario A, importá una deuda. Confirmá que puede modificar sus filas de `organizaciones`, `deudores`, `deudas` y `plantillas`, pero no las de la organización B.
+3. Desde el navegador autenticado, intentá insertar, actualizar y borrar en `miembros`, `envios`, `enlaces_deudor`, `eventos` y `claves_api`: las tres operaciones deben fallar; `select` debe seguir limitado a la organización propia.
+4. Repetí con el usuario B y confirmá que no puede leer ni modificar las filas de A, aun conociendo sus identificadores.
+5. Desde un cliente anónimo con la clave publicable, confirmá que las consultas devuelven cero filas, las escrituras fallan y `asegurar_organizacion` no se puede ejecutar.
+6. Confirmá que el cron, el portal y “Enviar ahora” sí pueden escribir mediante `SUPABASE_SECRET_KEY`, que nunca se usa desde la consola del navegador.
 
 ## Email real y modo prueba
 
@@ -89,7 +102,7 @@ MODO_PRUEBA=true
 EMAIL_PRUEBA=tu-casilla-segura@example.com
 ```
 
-En ese modo, el destinatario se reemplaza por `EMAIL_PRUEBA` y el asunto comienza con `[PRUEBA → destinatario-original]`. El destinatario original queda en el historial, pero no recibe el mensaje. Recién después de revisar la vista previa, el remitente, `reply-to`, texto y HTML, cambiá `MODO_PRUEBA=false`.
+Si `MODO_PRUEBA` falta, está vacío o tiene cualquier valor distinto de `false`, el destinatario se reemplaza por `EMAIL_PRUEBA` y el asunto comienza con `[PRUEBA → destinatario-original]`. El destinatario original queda en el historial, pero no recibe el mensaje. Recién después de revisar la vista previa, el remitente, `reply-to`, texto y HTML, configurá el valor exacto `MODO_PRUEBA=false`.
 
 La organización nace inactiva. El primer clic explícito en **Enviar ahora** activa la ejecución diaria. El proceso reserva cada deuda, etapa y canal antes de llamar a Resend; una segunda corrida igual se omite por el índice de idempotencia.
 
@@ -121,7 +134,7 @@ Sin encabezado o con un secreto distinto debe responder `401`. Con el secreto co
 
 ## Portal del deudor
 
-Cada email puede incluir un enlace `/p/[token]` válido por 60 días. La base guarda únicamente el hash SHA-256 del token. La página muestra solo las deudas de esa persona y permite **Ya pagué** o **Quiero coordinar**; ambas acciones cortan la secuencia correspondiente y notifican al dueño por email.
+Cada email puede incluir un enlace `/p/[token]` válido por 60 días. La base guarda únicamente el hash SHA-256 del token. La página muestra solo las deudas de esa persona y permite **Ya pagué** o **Quiero coordinar**; ambas acciones cortan la secuencia correspondiente y notifican al dueño por email solo la primera vez que cambian el estado.
 
 Probá el enlace en una ventana privada. Confirmá también que un token alterado o vencido devuelve 404 y que la página no queda en el historial ni en el índice de un buscador.
 
